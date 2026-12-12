@@ -42,7 +42,6 @@ tailwind.config = { theme: { extend: {
   .item-link { color: #bcd2ff; text-decoration: none; font-weight: 500; }
   .item-link:hover { color: var(--cy); text-decoration: underline; }
 
-  /* Стили для лога */
   .log-line { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.5; animation: logFadeIn 0.2s ease; }
   @keyframes logFadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
 </style>
@@ -119,6 +118,10 @@ tailwind.config = { theme: { extend: {
           <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="accounts">Аккаунты</button>
           <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="infra">Инфра</button>
           <div class="flex-1"></div>
+          <div class="flex gap-3 text-[11px] text-white/50 items-center mr-2 hidden sm:flex">
+            <span>Найдено: <b id="statFound" class="text-cy">0</b></span>
+            <span>Время: <b id="statTime" class="text-cy">0.0s</b></span>
+          </div>
           <button id="export" class="px-3 py-1 text-[11px] border border-line text-white/60 hover:text-white transition">JSON</button>
         </div>
         
@@ -131,10 +134,10 @@ tailwind.config = { theme: { extend: {
       </div>
 
       <!-- Live Log Side -->
-      <div class="w-80 hud flex flex-col shrink-0 hidden lg:flex">
+      <div class="w-72 hud flex flex-col shrink-0 hidden lg:flex">
         <div class="p-3 border-b border-line text-sm font-medium flex justify-between items-center shrink-0">
           <span>Лог сканирования</span>
-          <span class="text-[10px] bg-cy/20 text-cy px-2 py-0.5 rounded animate-pulse" id="logStatus">Ожидание</span>
+          <span class="text-[10px] bg-white/10 text-white/50 px-2 py-0.5 rounded" id="logStatus">Ожидание</span>
         </div>
         <div id="log" class="flex-1 overflow-y-auto p-3 flex flex-col gap-1 font-mono text-[11px]"></div>
       </div>
@@ -142,7 +145,7 @@ tailwind.config = { theme: { extend: {
     </div>
   </div>
 
-  <!-- Quota View (Скрыт по умолчанию) -->
+  <!-- Quota View -->
   <div id="section-quota" class="hidden flex-1 flex-col gap-3 h-full overflow-y-auto">
     <h2 class="text-xl font-semibold text-white px-2">Бюджет и Лимиты</h2>
     
@@ -353,7 +356,6 @@ async function run(){
     .map(r=>r.querySelector("input").value.trim())
     .filter(Boolean);
 
-  // Разрешаем пустой запрос, если есть хотя бы один чип
   if(!query && extras.length === 0) {
     return $("#query").focus();
   }
@@ -363,7 +365,6 @@ async function run(){
   state.filter="all";
   clearLog();
   
-  // Сброс табов
   $$("#tabs button[data-g]").forEach(b=> b.classList.toggle("active",b.dataset.g==="all"));
   
   const btn=$("#run");
@@ -387,6 +388,10 @@ async function run(){
       body:JSON.stringify({query,extras})
     });
     
+    if(!resp.ok) {
+       throw new Error(`HTTP ${resp.status}`);
+    }
+
     if(resp.status===429){
       const d=await resp.json();
       addLog("❌", "Лимит бюджета исчерпан", "text-warn");
@@ -410,38 +415,39 @@ async function run(){
         buf=buf.slice(i+1);
         if(!line)continue;
         
-        const evt=JSON.parse(line);
-        
-        if(evt.type==="meta") {
-           addLog("🔎", `Целей: ${evt.targets.length}, Задач: ${evt.jobs}`, "text-white/40");
-        }
-        
-        if(evt.type==="source"){
-          if(evt.findings.length){
-            state.findings.push(evt);
-            found+=evt.findings.length;
-            $("#statFound").textContent=found;
-            $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+        try {
+            const evt=JSON.parse(line);
             
-            // Логирование найденного
-            addLog("✅", `${evt.label}: Найден! [${evt.findings.length}]`, "text-grn");
-            
-            // Если это Telegram, GitHub и т.д., можно подсветить
-            if(evt.target) {
-               addLog("  ↳", `по ${evt.target}`, "text-white/30");
+            if(evt.type==="meta") {
+               addLog("🔎", `Целей: ${evt.targets.length}, Задач: ${evt.jobs}`, "text-white/40");
             }
             
-            render();
-          } else {
-            // Логирование пустого
-            addLog("❌", `${evt.label}: Пусто.`, "text-white/30");
-          }
+            if(evt.type==="source"){
+              if(evt.findings.length){
+                state.findings.push(evt);
+                found+=evt.findings.length;
+                $("#statFound").textContent=found;
+                $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+                
+                addLog("✅", `${evt.label}: Найден! [${evt.findings.length}]`, "text-grn");
+                if(evt.target) {
+                   addLog("  ↳", `по ${evt.target}`, "text-white/30");
+                }
+                
+                render();
+              } else {
+                addLog("❌", `${evt.label}: Пусто.`, "text-white/30");
+              }
+            }
+        } catch (parseErr) {
+            console.error("Ошибка парсинга строки:", line, parseErr);
         }
       }
     }
   }catch(e){
-    addLog("❌", "Ошибка соединения", "text-warn");
-    $("#results").innerHTML='<div class="flex items-center justify-center h-full text-warn">Ошибка соединения</div>';
+    console.error(e);
+    addLog("❌", `Ошибка соединения: ${e.message}`, "text-warn");
+    $("#results").innerHTML=`<div class="flex items-center justify-center h-full text-warn">Ошибка: ${e.message}</div>`;
   }finally{
     state.running=false;
     btn.disabled=false;
@@ -457,7 +463,6 @@ async function run(){
   }
 }
 
-// Обработчики кнопок
 $$(".chip").forEach(b=> {
   b.onclick=()=>{
     addExtra(b.dataset.k);
@@ -484,8 +489,7 @@ $("#export").onclick=()=>{
   URL.revokeObjectURL(a.href);
 };
 
-// Init
 loadQuota();
 </script>
 </body>
-</html>
+  </html>
