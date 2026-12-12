@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BazaInf — OSINT</title>
+<style>
+:root{--bg:#0a0406;--red:#ff2d55;--red2:#e11d48;--ink:#f5e9ec;--dim:#a68b93;--line:rgba(255,45,85,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;filter:blur(90px)}
+.orbs span{position:absolute;border-radius:50%;opacity:.5}
+.orbs span:nth-child(1){width:620px;height:620px;background:#ff2d55;top:-220px;left:-160px;animation:drift 22s ease-in-out infinite}
+.orbs span:nth-child(2){width:520px;height:520px;background:#7f1029;bottom:-200px;right:-140px;animation:drift 28s ease-in-out infinite reverse}
+.orbs span:nth-child(3){width:380px;height:380px;background:#ff6b3d;top:40%;left:55%;opacity:.22;animation:drift 34s ease-in-out infinite}
+@keyframes drift{50%{transform:translate3d(60px,-50px,0) scale(1.15)}}
+.glass{background:rgba(255,45,85,.055);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(26px) saturate(160%);box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:22px 28px;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:26px;height:26px;fill:var(--red);filter:drop-shadow(0 0 10px rgba(255,45,85,.8))}
+h1{font-size:19px;letter-spacing:.5px;font-weight:700}
+h1 span{color:var(--red)}
+.quota{text-align:right}
+.pips{display:flex;gap:5px;justify-content:flex-end;margin-bottom:4px}
+.pips i{width:24px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);transition:.3s}
+.pips i.on{background:linear-gradient(90deg,var(--red),#ff6b3d);box-shadow:0 0 12px rgba(255,45,85,.85)}
+.quota small{font-size:11px;color:var(--dim)}
+main{max-width:1080px;margin:0 auto;padding:26px 20px 60px}
+.panel{padding:22px;margin-bottom:18px}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin-bottom:7px}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.45);color:var(--ink);font:inherit;outline:none;transition:.2s}
+input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,45,85,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.chips button,.ghost{border:1px solid var(--line);background:rgba(255,45,85,.08);color:var(--dim);border-radius:999px;padding:6px 13px;font-size:12px;cursor:pointer;transition:.2s}
+.chips button:hover,.ghost:hover{color:var(--ink);border-color:var(--red);background:rgba(255,45,85,.18)}
+.extras{display:grid;gap:9px;margin-bottom:14px}
+.extra{display:grid;grid-template-columns:150px 1fr 34px;gap:8px;animation:slide .25s ease}
+.extra button{border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--red);border-radius:10px;cursor:pointer;font-size:16px}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}}
+.row{display:flex;gap:10px;align-items:center}
+.primary{flex:1;padding:13px;border:0;border-radius:13px;cursor:pointer;font:600 15px/1 inherit;color:#fff;background:linear-gradient(100deg,var(--red),var(--red2));box-shadow:0 10px 30px rgba(225,29,72,.45);transition:.18s}
+.primary:hover{transform:translateY(-1px);box-shadow:0 14px 38px rgba(255,45,85,.6)}
+.primary:disabled{opacity:.5;cursor:progress;transform:none}
+.hint{font-size:11.5px;color:var(--dim);margin-top:11px}
+.stats{display:flex;gap:10px;margin-bottom:16px}
+.stats div{flex:1;text-align:center;padding:13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,45,85,.05)}
+.stats b{display:block;font-size:23px;color:var(--red)}
+.stats span{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--dim);padding:7px 14px;border-radius:999px;font-size:12.5px;cursor:pointer}
+.tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.tabs #export{margin-left:auto}
+.source{margin-bottom:11px;border-radius:15px;border:1px solid var(--line);background:rgba(255,45,85,.04);overflow:hidden;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}}
+.source>header{display:flex;align-items:center;gap:9px;padding:10px 14px;background:rgba(0,0,0,.3);font-size:12px}
+.source>header b{color:var(--red)}
+.source>header .err{margin-left:auto;color:var(--dim);font-size:11px}
+.source .body{padding:5px 14px 12px}
+.item{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.item:last-child{border:0}
+.item a{color:#ff8fa8;text-decoration:none;font-weight:600;font-size:13.5px;word-break:break-word}
+.item a:hover{text-decoration:underline}
+.item p{font-size:12.5px;color:var(--dim);margin-top:3px;word-break:break-word}
+.item .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.item .meta code{font-size:10.5px;padding:2px 7px;border-radius:6px;background:rgba(255,45,85,.12);color:#ffb3c4}
+.empty{text-align:center;padding:44px 0;color:var(--dim);font-size:13px}
+footer{text-align:center;padding:26px;font-size:11.5px;color:var(--dim);border-top:1px solid var(--line)}
+footer a{color:var(--red)}
+@media(max-width:620px){.extra{grid-template-columns:1fr 1fr 34px}.stats{flex-wrap:wrap}.top{padding:16px}}
+</style>
+</head>
+<body>
+<div class="orbs"><span></span><span></span><span></span></div>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" class="mark"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 0 1 6.6 5.2h-3a4 4 0 0 0-7.2 0h-3A6.8 6.8 0 0 1 12 5.2Zm0 13.6a6.8 6.8 0 0 1-6.6-5.2h3a4 4 0 0 0 7.2 0h3a6.8 6.8 0 0 1-6.6 5.2Z"/></svg>
+    <h1>Baza<span>Inf</span></h1>
+  </div>
+  <div class="quota">
+    <div class="pips" id="pips"></div>
+    <small id="quotaText">…</small>
+  </div>
+</header>
+
+<main>
+  <section class="panel glass">
+    <label class="field">
+      <span>Промпт / цель</span>
+      <input id="query" placeholder="ник, email, домен, IP, телефон, ФИО, компания…" autocomplete="off" maxlength="400" />
+    </label>
+    <div class="chips" id="chips">
+      <button data-k="username">username</button>
+      <button data-k="email">email</button>
+      <button data-k="domain">домен</button>
+      <button data-k="ip">IP</button>
+      <button data-k="phone">телефон</button>
+      <button data-k="text">текст</button>
+    </div>
+    <div id="extras" class="extras"></div>
+    <div class="row">
+      <button id="addExtra" class="ghost">+ дополнить данными</button>
+      <button id="run" class="primary">Запустить сбор</button>
+    </div>
+    <p class="hint">Один запуск = до 12 целей × все применимые источники.</p>
+  </section>
+
+  <section class="stats" id="stats" hidden>
+    <div><b id="statFound">0</b><span>находок</span></div>
+    <div><b id="statSources">0</b><span>источников</span></div>
+    <div><b id="statTime">0.0</b><span>секунд</span></div>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-g="all" class="on">Все</button>
+    <button data-g="search">Поиск</button>
+    <button data-g="accounts">Аккаунты</button>
+    <button data-g="infra">Инфраструктура</button>
+    <button id="export" class="ghost">Экспорт JSON</button>
+  </nav>
+
+  <section id="results"></section>
+</main>
+
+<footer>BazaInf · 5 запусков / 24 ч · <a href="/api/health">health</a></footer>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const KINDS=["username","email","domain","ip","phone","text"];
+const state={findings:[],running:false,filter:"all"};
+
+async function loadQuota(){
+  const q=await fetch("/api/quota").then(r=>r.json());
+  const pips=$("#pips");pips.innerHTML="";
+  for(let i=0;i<q.limit;i++){const p=document.createElement("i");if(i<q.remaining)p.className="on";pips.append(p);}
+  $("#quotaText").textContent=q.remaining>0?`осталось ${q.remaining} из ${q.limit}`:`сброс через ${Math.ceil(q.reset_in/3600)} ч`;
+}
+
+function addExtra(kind="text",value=""){
+  if($("#extras").children.length>=10)return;
+  const row=document.createElement("div");row.className="extra";
+  const sel=document.createElement("select");
+  for(const k of KINDS){const o=document.createElement("option");o.value=o.textContent=k;sel.append(o);}
+  sel.value=kind;
+  const inp=document.createElement("input");inp.placeholder="значение";inp.value=value;
+  const del=document.createElement("button");del.textContent="×";del.onclick=()=>row.remove();
+  row.append(sel,inp,del);$("#extras").append(row);inp.focus();
+}
+
+function render(){
+  const host=$("#results");host.innerHTML="";
+  const list=state.filter==="all"?state.findings:state.findings.filter(f=>f.group===state.filter);
+  if(!list.length){host.innerHTML='<p class="empty">Пока пусто</p>';return;}
+  const by=new Map();
+  for(const f of list){const k=`${f.id}|${f.target}`;if(!by.has(k))by.set(k,{...f,items:[]});by.get(k).items.push(...f.findings);}
+  for(const g of by.values()){
+    const box=document.createElement("article");box.className="source";
+    const head=document.createElement("header");
+    const b=document.createElement("b");b.textContent=g.label;
+    head.append(b,document.createTextNode(`· ${g.target}`));
+    if(g.error){const e=document.createElement("span");e.className="err";e.textContent=g.error;head.append(e);}
+    box.append(head);
+    const body=document.createElement("div");body.className="body";
+    for(const it of g.items){
+      const r=document.createElement("div");r.className="item";
+      const a=document.createElement("a");a.href=it.url||"#";a.target="_blank";a.rel="noopener noreferrer";a.textContent=it.title||it.url;
+      r.append(a);
+      if(it.snippet){const p=document.createElement("p");p.textContent=it.snippet;r.append(p);}
+      const meta=Object.entries(it.meta||{}).filter(([,v])=>v!==null&&v!==undefined&&v!=="");
+      if(meta.length){
+        const w=document.createElement("div");w.className="meta";
+        for(const [k,v] of meta){const c=document.createElement("code");c.textContent=`${k}: ${Array.isArray(v)?v.join(", "):v}`;w.append(c);}
+        r.append(w);
+      }
+      body.append(r);
+    }
+    box.append(body);host.append(box);
+  }
+}
+
+async function run(){
+  if(state.running)return;
+  const query=$("#query").value.trim();
+  if(!query)return $("#query").focus();
+  const extras=[...$("#extras").children].map(r=>r.querySelector("input").value.trim()).filter(Boolean);
+
+  state.running=true;state.findings=[];state.filter="all";
+  document.querySelectorAll("#tabs button[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g==="all"));
+  $("#run").disabled=true;$("#run").textContent="Собираю…";
+  $("#results").innerHTML="";$("#stats").hidden=true;$("#tabs").hidden=true;
+
+  const started=performance.now();let found=0;let sources=0;
+
+  try{
+    const resp=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,extras})});
+    if(resp.status===429){
+      const d=await resp.json();
+      $("#results").innerHTML=`<p class="empty">Лимит исчерпан. Сброс через ${Math.ceil(d.reset_in/3600)} ч.</p>`;
+      return;
+    }
+    const reader=resp.body.getReader();const dec=new TextDecoder();let buf="";
+    while(true){
+      const {value,done}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;
+      while((i=buf.indexOf("\n"))>=0){
+        const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+        if(!line)continue;
+        const evt=JSON.parse(line);
+        if(evt.type==="source"){
+          sources++;
+          found+=evt.findings.length;
+          if(evt.findings.length){
+            state.findings.push(evt);
+            $("#stats").hidden=false;$("#tabs").hidden=false;
+            $("#statFound").textContent=found;$("#statSources").textContent=sources;
+            $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+            render();
+          }
+        }
+        if(evt.type==="done")$("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+      }
+    }
+  }catch{
+    $("#results").insertAdjacentHTML("afterbegin",'<p class="empty">Сбой соединения</p>');
+  }finally{
+    state.running=false;$("#run").disabled=false;$("#run").textContent="Запустить сбор";
+    await loadQuota();
+    if(!state.findings.length)$("#results").innerHTML='<p class="empty">Ничего не найдено</p>';
+  }
+}
+
+document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>addExtra(b.dataset.k));
+document.querySelectorAll("#tabs button[data-g]").forEach(b=>b.onclick=()=>{
+  state.filter=b.dataset.g;
+  document.querySelectorAll("#tabs button[data-g]").forEach(x=>x.classList.toggle("on",x===b));
+  render();
+});
+$("#addExtra").onclick=()=>addExtra();
+$("#run").onclick=run;
+$("#query").addEventListener("keydown",e=>e.key==="Enter"&&run());
+$("#export").onclick=()=>{
+  const blob=new Blob([JSON.stringify(state.findings,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`bazainf-${Date.now()}.json`;a.click();URL.revokeObjectURL(a.href);
+};
+
+loadQuota();
+</script>
+</body>
+</html>
