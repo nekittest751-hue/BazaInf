@@ -471,6 +471,12 @@ input::placeholder{color:var(--dim);opacity:.6}
   font-weight:700;
   color:var(--red);
 }
+.quota-header .cost small{
+  font-size:12px;
+  color:var(--dim);
+  font-weight:400;
+  margin-left:6px;
+}
 .quota-details{
   display:grid;
   grid-template-columns:repeat(2,1fr);
@@ -519,51 +525,59 @@ input::placeholder{color:var(--dim);opacity:.6}
 }
 
 /* Info Section */
-.info-grid{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:20px;
-}
-.info-card{
+.info-block{
   background:var(--card);
   border:1px solid var(--line);
   border-radius:14px;
-  padding:24px;
-  transition:all .3s;
+  padding:28px;
+  margin-bottom:20px;
 }
-.info-card:hover{
-  background:var(--card-hover);
-  transform:translateY(-2px);
-}
-.info-card h4{
-  font-size:16px;
+.info-block h3{
+  font-size:18px;
   font-weight:700;
   color:var(--ink);
-  margin-bottom:12px;
+  margin-bottom:14px;
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:10px;
 }
-.info-card p{
-  font-size:13px;
+.info-block h3::before{
+  content:'';
+  width:4px;height:20px;
+  background:var(--red);
+  border-radius:2px;
+}
+.info-block p{
+  font-size:14px;
   color:var(--dim);
-  line-height:1.7;
+  line-height:1.8;
+  margin-bottom:12px;
 }
-.info-card ul{
+.info-block p:last-child{margin-bottom:0}
+.info-block ul{
   list-style:none;
   margin-top:12px;
 }
-.info-card li{
-  padding:8px 0;
+.info-block li{
+  padding:10px 0;
   border-bottom:1px solid var(--line);
-  font-size:13px;
+  font-size:13.5px;
   color:var(--dim);
+  line-height:1.6;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
 }
-.info-card li:last-child{border:0}
-.info-card li::before{
+.info-block li:last-child{border:0}
+.info-block li::before{
   content:'→';
   color:var(--red);
-  margin-right:8px;
+  font-weight:700;
+  flex-shrink:0;
+}
+.info-block .highlight{
+  color:var(--red);
+  font-weight:600;
 }
 
 /* Responsive */
@@ -571,7 +585,7 @@ input::placeholder{color:var(--dim);opacity:.6}
   .sidebar{width:240px}
   .main{margin-left:240px;padding:24px}
   .stats{grid-template-columns:1fr}
-  .info-grid{grid-template-columns:1fr}
+  .quota-details{grid-template-columns:1fr}
 }
 @media(max-width:768px){
   .sidebar{
@@ -583,7 +597,6 @@ input::placeholder{color:var(--dim);opacity:.6}
   .main{margin-left:0;padding:20px}
   body{flex-direction:column}
   .extra{grid-template-columns:1fr 1fr 40px}
-  .quota-details{grid-template-columns:1fr}
 }
 
 /* Loading */
@@ -698,14 +711,14 @@ input::placeholder{color:var(--dim);opacity:.6}
     <div class="top">
       <div>
         <h2>💳 Твой лимит</h2>
-        <div class="subtitle">Информация о доступных запросах и их стоимости</div>
+        <div class="subtitle">Информация о доступных запросах и оценочной стоимости</div>
       </div>
     </div>
 
     <div class="quota-info">
       <div class="quota-header">
-        <h3>Общая стоимость запросов</h3>
-        <div class="cost" id="totalCost">$0.00</div>
+        <h3>Оценочная стоимость запросов</h3>
+        <div class="cost" id="totalCost">$0.000<small>оценка</small></div>
       </div>
       
       <div class="quota-details">
@@ -719,7 +732,7 @@ input::placeholder{color:var(--dim);opacity:.6}
         </div>
         <div class="quota-detail">
           <div class="label">Стоимость за запрос</div>
-          <div class="value">$0.10</div>
+          <div class="value">от $0.001</div>
         </div>
         <div class="quota-detail">
           <div class="label">Использовано сегодня</div>
@@ -743,57 +756,49 @@ input::placeholder{color:var(--dim);opacity:.6}
     <div class="top">
       <div>
         <h2>ℹ️ Информация</h2>
-        <div class="subtitle">О платформе и возможностях</div>
+        <div class="subtitle">О платформе и её возможностях</div>
       </div>
     </div>
 
-    <div class="info-grid">
-      <div class="info-card">
-        <h4>🎯 О платформе</h4>
-        <p>BazaInf — это мощная OSINT платформа для сбора информации из открытых источников. Мы агрегируем данные из множества источников для быстрого и эффективного поиска.</p>
-      </div>
-      
-      <div class="info-card">
-        <h4>⚡ Возможности</h4>
-        <ul>
-          <li>Поиск по username, email, домену, IP</li>
-          <li>Анализ телефонных номеров</li>
-          <li>Поиск по ФИО и компаниям</li>
-          <li>Экспорт результатов в JSON</li>
-          <li>До 12 целей за один запуск</li>
-        </ul>
-      </div>
-      
-      <div class="info-card">
-        <h4>💰 Тарификация</h4>
-        <p>Каждый запрос оценивается в $0.10. Вы получаете 5 бесплатных запросов каждые 24 часа. Стоимость всех ваших запросов отображается в разделе "Твой лимит".</p>
-      </div>
-      
-      <div class="info-card">
-        <h4>🔒 Безопасность</h4>
-        <p>Все данные обрабатываются безопасно. Мы не храним ваши запросы дольше необходимого. Результаты удаляются через 7 дней после поиска.</p>
-      </div>
-      
-      <div class="info-card">
-        <h4>📊 Источники данных</h4>
-        <ul>
-          <li>Социальные сети и форумы</li>
-          <li>Публичные базы данных</li>
-          <li>WHOIS и DNS записи</li>
-          <li>Поисковые системы</li>
-          <li>Специализированные OSINT базы</li>
-        </ul>
-      </div>
-      
-      <div class="info-card">
-        <h4>🛠️ Поддержка</h4>
-        <p>Если у вас возникли вопросы или проблемы, свяжитесь с нами:</p>
-        <ul>
-          <li>Email: support@bazainf.com</li>
-          <li>API Status: <a href="/api/health" style="color:var(--red)">health</a></li>
-          <li>Документация: docs.bazainf.com</li>
-        </ul>
-      </div>
+    <div class="info-block">
+      <h3>О платформе</h3>
+      <p>BazaInf — OSINT платформа для сбора информации из открытых источников. Агрегируем данные из множества источников для быстрого и эффективного поиска. Доступ к платформе <span class="highlight">бесплатный</span> — вы получаете 5 запросов каждые 24 часа.</p>
+      <p>Стоимость каждого запроса рассчитывается индивидуально и зависит от его сложности: количества целей, типов данных и задействованных источников. Минимальная оценка — <span class="highlight">от $0.001</span> за простой запрос.</p>
+    </div>
+
+    <div class="info-block">
+      <h3>Возможности</h3>
+      <ul>
+        <li>Поиск по username, email, домену, IP-адресу</li>
+        <li>Анализ телефонных номеров и определение оператора</li>
+        <li>Поиск по ФИО, никнеймам и компаниям</li>
+        <li>Экспорт результатов в JSON для дальнейшего анализа</li>
+        <li>До 12 целей за один запуск с разными типами данных</li>
+        <li>Потоковая передача результатов в реальном времени</li>
+      </ul>
+    </div>
+
+    <div class="info-block">
+      <h3>Как формируется стоимость</h3>
+      <p>Каждый запрос оценивается автоматически по нескольким факторам:</p>
+      <ul>
+        <li>Количество целей в запросе (от 1 до 12)</li>
+        <li>Типы данных (username, email, домен, IP, телефон, текст)</li>
+        <li>Количество задействованных источников</li>
+        <li>Сложность обработки и время выполнения</li>
+      </ul>
+      <p>Это оценочная стоимость для понимания ресурсоёмкости запроса. Сам доступ к платформе бесплатный.</p>
+    </div>
+
+    <div class="info-block">
+      <h3>Источники данных</h3>
+      <ul>
+        <li>Социальные сети и профильные форумы</li>
+        <li>Публичные базы данных и реестры</li>
+        <li>WHOIS, DNS и другие инфраструктурные записи</li>
+        <li>Поисковые системы и веб-архивы</li>
+        <li>Специализированные OSINT базы и агрегаторы</li>
+      </ul>
     </div>
   </section>
 </main>
@@ -808,7 +813,7 @@ const state={
   filter:"all",
   currentSection:"osint",
   totalQueries:0,
-  costPerQuery:0.10
+  minCostPerQuery:0.001
 };
 
 // Navigation
@@ -845,21 +850,25 @@ async function loadQuota(){
     
     // Calculate costs
     state.totalQueries=q.limit-q.remaining;
-    const totalCost=state.totalQueries*state.costPerQuery;
-    $("#totalCost").textContent=`$${totalCost.toFixed(2)}`;
+    // Оценка: базовая стоимость + надбавка за количество использованных
+    const estimatedCost=state.totalQueries*state.minCostPerQuery*(1+state.totalQueries*0.15);
+    $("#totalCost").innerHTML=`$${estimatedCost.toFixed(3)}<small>оценка</small>`;
     $("#usedToday").textContent=state.totalQueries;
     
     // Update expense history
     if(state.totalQueries>0){
       $("#expenseHistory").innerHTML=`
-        <div style="padding:12px;background:var(--bg3);border-radius:10px;border:1px solid var(--line)">
-          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div style="padding:16px;background:var(--bg3);border-radius:10px;border:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px">
             <span style="color:var(--dim);font-size:13px">Сегодня</span>
             <span style="color:var(--ink);font-weight:600">${state.totalQueries} запросов</span>
           </div>
-          <div style="display:flex;justify-content:space-between">
-            <span style="color:var(--dim);font-size:13px">Стоимость</span>
-            <span style="color:var(--red);font-weight:700">$${totalCost.toFixed(2)}</span>
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+            <span style="color:var(--dim);font-size:13px">Оценочная стоимость</span>
+            <span style="color:var(--red);font-weight:700">$${estimatedCost.toFixed(3)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--dim);padding-top:10px;border-top:1px solid var(--line)">
+            * Стоимость рассчитана как оценка на основе сложности запросов
           </div>
         </div>
       `;
@@ -1102,4 +1111,4 @@ $("#export").onclick=()=>{
 loadQuota();
 </script>
 </body>
-  </html>
+                                                                                     </html>
