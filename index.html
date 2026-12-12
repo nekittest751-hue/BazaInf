@@ -41,6 +41,10 @@ tailwind.config = { theme: { extend: {
   .source-card:hover { border-color: rgba(34,240,230,.4); background: rgba(34,240,230,.03); }
   .item-link { color: #bcd2ff; text-decoration: none; font-weight: 500; }
   .item-link:hover { color: var(--cy); text-decoration: underline; }
+
+  /* Стили для лога */
+  .log-line { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.5; animation: logFadeIn 0.2s ease; }
+  @keyframes logFadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
 </style>
 </head>
 <body class="h-full flex">
@@ -66,20 +70,18 @@ tailwind.config = { theme: { extend: {
       <span class="text-sm font-medium">Инфо</span>
     </button>
   </nav>
-  
-  <!-- Табличка v2.0 HUD Edition удалена -->
 </aside>
 
-<!-- Main Content Area (No page scroll) -->
+<!-- Main Content Area -->
 <main class="flex-1 flex p-3 gap-3 h-full overflow-hidden">
   
   <!-- OSINT View -->
   <div id="section-osint" class="flex-1 flex flex-col gap-3 min-w-0 h-full">
     
-    <!-- Top bar: Search + Budget -->
+    <!-- Top bar -->
     <header class="hud p-3 shrink-0 flex flex-col gap-3">
       <div class="flex gap-3 items-center">
-        <input id="query" placeholder="Введите цель (email, ник, IP, домен...)" class="flex-1 border border-line bg-black/40 px-3 py-2 text-sm outline-none focus:border-cy/60 transition font-mono">
+        <input id="query" placeholder="Введите цель (email, ник, IP, домен...) — можно оставить пустым, если есть чипы" class="flex-1 border border-line bg-black/40 px-3 py-2 text-sm outline-none focus:border-cy/60 transition font-mono">
         <button id="run" class="cut px-6 py-2 bg-cy text-ink font-semibold text-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition">Запуск</button>
       </div>
       
@@ -93,44 +95,54 @@ tailwind.config = { theme: { extend: {
         </div>
         
         <div class="flex gap-1.5 flex-wrap max-w-[50%]">
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="username">username</button>
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="email">email</button>
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="domain">домен</button>
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="ip">IP</button>
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="phone">тел</button>
-          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="text">текст</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="username">username</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="email">email</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="domain">домен</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="ip">IP</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="phone">тел</button>
+          <button type="button" class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="text">текст</button>
         </div>
       </div>
       
-      <!-- Extras Row (dynamic) -->
+      <!-- Extras Row -->
       <div id="extras" class="flex flex-wrap gap-2"></div>
     </header>
 
-    <!-- Results Area -->
-    <div class="flex-1 hud flex flex-col min-h-0">
-      <div id="tabs" class="flex gap-2 p-2 border-b border-line hidden shrink-0">
-        <button class="tab active px-3 py-1 text-[11px] border border-cy text-cy bg-cy/10 transition" data-g="all">Все</button>
-        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="search">Поиск</button>
-        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="accounts">Аккаунты</button>
-        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="infra">Инфра</button>
-        <div class="flex-1"></div>
-        <div class="flex gap-3 text-[11px] text-white/50 items-center mr-2">
-          <span>Найдено: <b id="statFound" class="text-cy">0</b></span>
-          <span>Время: <b id="statTime" class="text-cy">0.0s</b></span>
-        </div>
-        <button id="export" class="px-3 py-1 text-[11px] border border-line text-white/60 hover:text-white transition">JSON</button>
-      </div>
+    <!-- Main Area (Split into Results and Log) -->
+    <div class="flex-1 flex gap-3 min-h-0">
       
-      <div id="results" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-        <div class="h-full flex flex-col items-center justify-center text-white/30 gap-3">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <p>Введите запрос для начала сканирования</p>
+      <!-- Results Side -->
+      <div class="flex-1 hud flex flex-col min-h-0">
+        <div id="tabs" class="flex gap-2 p-2 border-b border-line hidden shrink-0">
+          <button class="tab active px-3 py-1 text-[11px] border border-cy text-cy bg-cy/10 transition" data-g="all">Все</button>
+          <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="search">Поиск</button>
+          <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="accounts">Аккаунты</button>
+          <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="infra">Инфра</button>
+          <div class="flex-1"></div>
+          <button id="export" class="px-3 py-1 text-[11px] border border-line text-white/60 hover:text-white transition">JSON</button>
+        </div>
+        
+        <div id="results" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+          <div class="h-full flex flex-col items-center justify-center text-white/30 gap-3">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <p>Введите запрос или добавьте чипы для сканирования</p>
+          </div>
         </div>
       </div>
+
+      <!-- Live Log Side -->
+      <div class="w-80 hud flex flex-col shrink-0 hidden lg:flex">
+        <div class="p-3 border-b border-line text-sm font-medium flex justify-between items-center shrink-0">
+          <span>Лог сканирования</span>
+          <span class="text-[10px] bg-cy/20 text-cy px-2 py-0.5 rounded animate-pulse" id="logStatus">Ожидание</span>
+        </div>
+        <div id="log" class="flex-1 overflow-y-auto p-3 flex flex-col gap-1 font-mono text-[11px]"></div>
+      </div>
+
     </div>
   </div>
 
-  <!-- Quota View -->
+  <!-- Quota View (Скрыт по умолчанию) -->
   <div id="section-quota" class="hidden flex-1 flex-col gap-3 h-full overflow-y-auto">
     <h2 class="text-xl font-semibold text-white px-2">Бюджет и Лимиты</h2>
     
@@ -149,7 +161,7 @@ tailwind.config = { theme: { extend: {
       <div class="grid grid-cols-2 gap-4">
         <div class="border border-line bg-black/30 p-4">
           <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Восстановление</div>
-          <div class="text-lg text-white" id="quotaReset">В 18:30</div> <!-- ИЗМЕНЕНО -->
+          <div class="text-lg text-white" id="quotaReset">—</div>
         </div>
         <div class="border border-line bg-black/30 p-4">
           <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Стоимость за запрос</div>
@@ -167,11 +179,6 @@ tailwind.config = { theme: { extend: {
       
       <div class="flex gap-1 h-3 mt-2" id="pips"></div>
     </div>
-
-    <div class="hud p-5 flex-1">
-      <h3 class="text-sm font-semibold text-white mb-4 border-b border-line pb-2">История расходов</h3>
-      <div id="expenseHistory" class="text-white/50 text-sm">Пока нет расходов</div>
-    </div>
   </div>
 
   <!-- Info View -->
@@ -183,21 +190,6 @@ tailwind.config = { theme: { extend: {
       <p class="text-white/70 leading-relaxed text-sm">
         BazaInf — OSINT платформа для сбора информации из открытых источников. Агрегируем данные из множества источников для быстрого и эффективного поиска. Доступ к платформе <b>бесплатный</b> — вы получаете бюджет в <b>$1.00</b> каждые 5 часов.
       </p>
-      <p class="text-white/70 leading-relaxed text-sm">
-        Стоимость каждого запроса рассчитывается индивидуально и зависит от его сложности: количества целей, типов данных и задействованных источников. Минимальная оценка — <b>от $0.002</b> за простой запрос.
-      </p>
-    </div>
-
-    <div class="hud p-5 flex flex-col gap-4">
-      <h3 class="text-cy text-lg">Возможности</h3>
-      <ul class="flex flex-col gap-2 text-sm text-white/70">
-        <li class="flex gap-2"><span class="text-cy">→</span> Поиск по username, email, домену, IP-адресу</li>
-        <li class="flex gap-2"><span class="text-cy">→</span> Анализ телефонных номеров и определение оператора</li>
-        <li class="flex gap-2"><span class="text-cy">→</span> Поиск по ФИО, никнеймам и компаниям</li>
-        <li class="flex gap-2"><span class="text-cy">→</span> Экспорт результатов в JSON для дальнейшего анализа</li>
-        <li class="flex gap-2"><span class="text-cy">→</span> До 12 целей за один запуск с разными типами данных</li>
-        <li class="flex gap-2"><span class="text-cy">→</span> Потоковая передача результатов в реальном времени</li>
-      </ul>
     </div>
   </div>
 
@@ -251,12 +243,10 @@ async function loadQuota(){
     $("#quotaRemaining").textContent=`$${q.remaining.toFixed(3)}`;
     $("#budgetText").textContent=`$${q.remaining.toFixed(3)} / $${q.limit.toFixed(3)}`;
     
-    // Budget bar
     const pct = (q.remaining / q.limit) * 100;
     $("#budgetFill").style.width = pct + "%";
     $("#budgetFill").classList.toggle("hot", pct < 20);
     
-    // Время восстановления (форматируем в ЧЧ:ММ)
     if (q.reset_at) {
       const resetDate = new Date(q.reset_at * 1000);
       const timeStr = resetDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -269,21 +259,21 @@ async function loadQuota(){
     $("#totalCost").textContent=`$${state.totalQueries.toFixed(3)}`;
     $("#usedToday").textContent=`$${state.totalQueries.toFixed(3)}`;
     
-    if(state.totalQueries>0){
-      $("#expenseHistory").innerHTML=`
-        <div class="flex justify-between items-center p-4 border border-line bg-black/30 rounded">
-          <div>
-            <div class="text-white/50 text-xs mb-1">Текущая сессия</div>
-            <div class="text-white font-medium">${state.totalQueries.toFixed(3)} $</div>
-          </div>
-          <div class="text-cy font-bold text-lg">$${state.totalQueries.toFixed(3)}</div>
-        </div>
-      `;
-    }
   }catch(e){
     console.error('Failed to load quota:',e);
   }
 }
+
+function addLog(icon, text, color="text-white/60") {
+  const box = $("#log");
+  const div = document.createElement("div");
+  div.className = `log-line flex gap-2 items-start ${color}`;
+  div.innerHTML = `<span class="shrink-0">${icon}</span><span>${text}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() { $("#log").innerHTML = ""; }
 
 function addExtra(kind="text",value=""){
   if($("#extras").children.length>=8)return;
@@ -291,7 +281,7 @@ function addExtra(kind="text",value=""){
   row.className="flex gap-2 items-center bg-black/30 border border-line p-1 pl-2";
   
   const sel=document.createElement("select");
-  sel.className="bg-transparent text-xs text-cy outline-none";
+  sel.className="bg-transparent text-xs text-cy outline-none cursor-pointer";
   for(const k of KINDS){
     const o=document.createElement("option");
     o.value=o.textContent=k;
@@ -306,7 +296,7 @@ function addExtra(kind="text",value=""){
   inp.value=value;
   
   const del=document.createElement("button");
-  del.className="text-white/40 hover:text-warn px-2 text-lg leading-none";
+  del.className="text-white/40 hover:text-warn px-2 text-lg leading-none cursor-pointer";
   del.textContent="×";
   del.onclick=()=>row.remove();
   
@@ -340,7 +330,7 @@ function render(){
     
     let html = `<div class="flex justify-between items-center mb-2 pb-2 border-b border-line/50">
       <span class="text-cy font-medium text-sm">${g.label} <span class="text-white/40 ml-2 font-mono text-xs">${g.target}</span></span>
-      ${g.error ? `<span class="text-warn text-[10px]">${g.error}</span>` : `<span class="text-white/30 text-[10px]">${g.findings.length} рез.</span>`}
+      ${g.error ? `<span class="text-warn text-[10px]">${g.error}</span>` : `<span class="text-grn text-[10px]">${g.findings.length} рез.</span>`}
     </div>`;
     
     for(const it of g.findings){
@@ -356,21 +346,25 @@ function render(){
 }
 
 async function run(){
-  if(state.running)return;
-  const query=$("#query").value.trim();
-  if(!query)return $("#query").focus();
+  if(state.running) return;
   
+  const query=$("#query").value.trim();
   const extras=[...$("#extras").children]
     .map(r=>r.querySelector("input").value.trim())
     .filter(Boolean);
 
+  // Разрешаем пустой запрос, если есть хотя бы один чип
+  if(!query && extras.length === 0) {
+    return $("#query").focus();
+  }
+
   state.running=true;
   state.findings=[];
   state.filter="all";
+  clearLog();
   
-  $$("#tabs button[data-g]").forEach(b=>
-    b.classList.toggle("active",b.dataset.g==="all")
-  );
+  // Сброс табов
+  $$("#tabs button[data-g]").forEach(b=> b.classList.toggle("active",b.dataset.g==="all"));
   
   const btn=$("#run");
   btn.disabled=true;
@@ -378,11 +372,15 @@ async function run(){
   
   $("#results").innerHTML='<div class="flex items-center justify-center h-full text-cy gap-3"><span class="animate-pulse">Инициализация поиска...</span></div>';
   $("#tabs").classList.remove("hidden");
+  $("#logStatus").textContent = "В процессе...";
+  $("#logStatus").className = "text-[10px] bg-cy/20 text-cy px-2 py-0.5 rounded animate-pulse";
 
   const started=performance.now();
   let found=0;
 
   try{
+    addLog("📡", `Запрос: ${query || '(пусто)'} | Чипы: ${extras.length}`, "text-cy");
+
     const resp=await fetch("/api/search",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
@@ -391,7 +389,8 @@ async function run(){
     
     if(resp.status===429){
       const d=await resp.json();
-      $("#results").innerHTML=`<div class="flex items-center justify-center h-full text-warn">Лимит бюджета исчерпан. Сброс через ${Math.ceil(d.reset_in/3600)} ч.</div>`;
+      addLog("❌", "Лимит бюджета исчерпан", "text-warn");
+      $("#results").innerHTML=`<div class="flex items-center justify-center h-full text-warn">Лимит исчерпан. Восстановление в ${new Date(d.reset_at * 1000).toLocaleTimeString('ru-RU')}</div>`;
       return;
     }
     
@@ -413,22 +412,43 @@ async function run(){
         
         const evt=JSON.parse(line);
         
-        if(evt.type==="source" && evt.findings.length){
-          state.findings.push(evt);
-          found+=evt.findings.length;
-          $("#statFound").textContent=found;
-          $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
-          render();
+        if(evt.type==="meta") {
+           addLog("🔎", `Целей: ${evt.targets.length}, Задач: ${evt.jobs}`, "text-white/40");
+        }
+        
+        if(evt.type==="source"){
+          if(evt.findings.length){
+            state.findings.push(evt);
+            found+=evt.findings.length;
+            $("#statFound").textContent=found;
+            $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+            
+            // Логирование найденного
+            addLog("✅", `${evt.label}: Найден! [${evt.findings.length}]`, "text-grn");
+            
+            // Если это Telegram, GitHub и т.д., можно подсветить
+            if(evt.target) {
+               addLog("  ↳", `по ${evt.target}`, "text-white/30");
+            }
+            
+            render();
+          } else {
+            // Логирование пустого
+            addLog("❌", `${evt.label}: Пусто.`, "text-white/30");
+          }
         }
       }
     }
   }catch(e){
+    addLog("❌", "Ошибка соединения", "text-warn");
     $("#results").innerHTML='<div class="flex items-center justify-center h-full text-warn">Ошибка соединения</div>';
   }finally{
     state.running=false;
     btn.disabled=false;
     btn.textContent="Запуск";
     $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+    $("#logStatus").textContent = "Готово";
+    $("#logStatus").className = "text-[10px] bg-grn/20 text-grn px-2 py-0.5 rounded";
     await loadQuota();
     
     if(!state.findings.length){
@@ -437,7 +457,12 @@ async function run(){
   }
 }
 
-$$(".chip").forEach(b=> b.onclick=()=>addExtra(b.dataset.k));
+// Обработчики кнопок
+$$(".chip").forEach(b=> {
+  b.onclick=()=>{
+    addExtra(b.dataset.k);
+  };
+});
 
 $$("#tabs button[data-g]").forEach(b=>
   b.onclick=()=>{
@@ -463,4 +488,4 @@ $("#export").onclick=()=>{
 loadQuota();
 </script>
 </body>
-  </html>
+</html>
