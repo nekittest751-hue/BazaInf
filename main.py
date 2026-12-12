@@ -22,20 +22,20 @@ ROOT = Path(__file__).parent
 COOKIE = "bazainf_id"
 DB_PATH = os.environ.get("DB_PATH", str(ROOT / "bazainf.db"))
 
-# Лимиты (доллары)
-WINDOW = 5 * 3600  # 5 часов
-LIMIT_BUDGET = 1.00  # 1 доллар
+# Лимиты
+LIMIT_BUDGET = 1.00
 MAX_QUERY = 400
 MAX_EXTRAS = 10
 CONCURRENCY = 15
-TIMEOUT = 8.0  # СНИЖЕНО для стабильности Render
+TIMEOUT = 30.0  # Таймаут на 1 источник (чтобы долгие отваливались)
+MAX_STREAM_TIME = 55.0 # Общий лимит, чтобы Render не рвал соединение
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
-# ══════════════════ КВОТА (ДОЛЛАРЫ) ══════════════════
+# ══════════════════ КВОТА ══════════════════
 
 def _connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
@@ -43,61 +43,56 @@ def _connect() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute(
         "CREATE TABLE IF NOT EXISTS quota ("
-        " identity TEXT PRIMARY KEY, window_start REAL NOT NULL, spent REAL NOT NULL)"
+        " identity TEXT PRIMARY KEY, spent REAL NOT NULL)"
     )
     return conn
 
 def quota_snapshot(identity: str) -> dict:
-    now = time.time()
     with _connect() as conn:
         row = conn.execute(
-            "SELECT window_start, spent FROM quota WHERE identity = ?", (identity,)
+            "SELECT spent FROM quota WHERE identity = ?", (identity,)
         ).fetchone()
-    if row is None or now - row[0] >= WINDOW:
-        return {"remaining": LIMIT_BUDGET, "limit": LIMIT_BUDGET, "reset_in": 0, "reset_at": 0}
+    
+    spent = row[0] if row else 0.0
     return {
-        "remaining": round(max(0.0, LIMIT_BUDGET - row[1]), 4),
+        "remaining": round(max(0.0, LIMIT_BUDGET - spent), 4),
         "limit": LIMIT_BUDGET,
-        "reset_in": int(WINDOW - (now - row[0])),
-        "reset_at": int(row[0] + WINDOW),
+        "reset_in": 0,
+        "reset_at": 0,
     }
 
 def quota_consume(identity: str, cost: float) -> dict:
-    now = time.time()
     with _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
-            "SELECT window_start, spent FROM quota WHERE identity = ?", (identity,)
+            "SELECT spent FROM quota WHERE identity = ?", (identity,)
         ).fetchone()
         
-        if row is None or now - row[0] >= WINDOW:
-            conn.execute(
-                "INSERT INTO quota (identity, window_start, spent) VALUES (?, ?, ?) "
-                "ON CONFLICT(identity) DO UPDATE SET window_start = ?, spent = ?",
-                (identity, now, cost, now, cost),
-            )
-            conn.execute("COMMIT")
-            return {"allowed": True, "remaining": round(LIMIT_BUDGET - cost, 4), "limit": LIMIT_BUDGET, "reset_in": WINDOW, "reset_at": int(now + WINDOW)}
+        current_spent = row[0] if row else 0.0
             
-        if row[1] + cost > LIMIT_BUDGET:
+        if current_spent + cost > LIMIT_BUDGET:
             conn.execute("COMMIT")
             return {
                 "allowed": False,
-                "remaining": round(LIMIT_BUDGET - row[1], 4),
+                "remaining": round(LIMIT_BUDGET - current_spent, 4),
                 "limit": LIMIT_BUDGET,
-                "reset_in": int(WINDOW - (now - row[0])),
-                "reset_at": int(row[0] + WINDOW),
+                "reset_in": 0,
+                "reset_at": 0,
             }
             
-        new_spent = row[1] + cost
-        conn.execute("UPDATE quota SET spent = ? WHERE identity = ?", (new_spent, identity))
+        new_spent = current_spent + cost
+        conn.execute(
+            "INSERT INTO quota (identity, spent) VALUES (?, ?) "
+            "ON CONFLICT(identity) DO UPDATE SET spent = ?",
+            (identity, new_spent, new_spent),
+        )
         conn.execute("COMMIT")
         return {
             "allowed": True,
             "remaining": round(LIMIT_BUDGET - new_spent, 4),
             "limit": LIMIT_BUDGET,
-            "reset_in": int(WINDOW - (now - row[0])),
-            "reset_at": int(row[0] + WINDOW),
+            "reset_in": 0,
+            "reset_at": 0,
         }
 
 # ══════════════════ ИСТОЧНИКИ ══════════════════
@@ -350,7 +345,7 @@ def plan(targets: list[Target]) -> list[tuple[dict, Target]]:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.client = httpx.AsyncClient(
-        timeout=httpx.Timeout(TIMEOUT),
+        timeout=httpx.Timeout(60.0), # Общий таймаут клиента
         follow_redirects=True,
         limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
     )
@@ -416,7 +411,8 @@ async def search(payload: SearchRequest, request: Request):
         async with sem:
             error = None
             try:
-                findings = await asyncio.wait_for(src["fn"](client, target), TIMEOUT)
+                # Ждем ответ от источника до 20 секунд
+                findings = await asyncio.wait_for(src["fn"](client, target), 20.0)
             except Exception as exc:
                 findings, error = [], type(exc).__name__
             await asyncio.sleep(0)
