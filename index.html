@@ -7,14 +7,16 @@
 <style>
 :root{
   --bg:#0a0406;
+  --bg2:#120810;
+  --bg3:#1a0f15;
   --red:#ff2d55;
   --red2:#e11d48;
   --red3:#ff6b3d;
   --ink:#f5e9ec;
   --dim:#a68b93;
-  --line:rgba(255,45,85,.18);
-  --glass:rgba(255,45,85,.055);
-  --glass-hover:rgba(255,45,85,.09);
+  --line:rgba(255,45,85,.2);
+  --card:#1a0f15;
+  --card-hover:#221419;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{
@@ -23,31 +25,94 @@ body{
   color:var(--ink);
   font:15px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif;
   overflow-x:hidden;
-  position:relative;
+  display:flex;
 }
-.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;filter:blur(100px)}
-.orbs span{position:absolute;border-radius:50%;opacity:.45}
-.orbs span:nth-child(1){
-  width:700px;height:700px;
-  background:radial-gradient(circle,#ff2d55 0%,transparent 70%);
-  top:-250px;left:-200px;
-  animation:drift 25s ease-in-out infinite;
+
+/* Sidebar */
+.sidebar{
+  width:280px;
+  background:var(--bg2);
+  border-right:1px solid var(--line);
+  padding:24px 0;
+  position:fixed;
+  left:0;
+  top:0;
+  bottom:0;
+  overflow-y:auto;
+  z-index:100;
 }
-.orbs span:nth-child(2){
-  width:600px;height:600px;
-  background:radial-gradient(circle,#7f1029 0%,transparent 70%);
-  bottom:-250px;right:-180px;
-  animation:drift 32s ease-in-out infinite reverse;
+.sidebar-header{
+  padding:0 24px 24px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:24px;
 }
-.orbs span:nth-child(3){
-  width:450px;height:450px;
-  background:radial-gradient(circle,#ff6b3d 0%,transparent 70%);
-  top:45%;left:50%;opacity:.18;
-  animation:drift 38s ease-in-out infinite;
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.mark{
+  width:36px;height:36px;
+  fill:var(--red);
+  filter:drop-shadow(0 0 10px rgba(255,45,85,.8));
 }
-@keyframes drift{
-  0%,100%{transform:translate3d(0,0,0) scale(1)}
-  50%{transform:translate3d(80px,-60px,0) scale(1.2)}
+.brand h1{
+  font-size:24px;
+  font-weight:700;
+  background:linear-gradient(135deg,var(--ink) 0%,var(--red) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.brand-sub{font-size:12px;color:var(--dim);letter-spacing:.5px}
+
+.nav-section{margin-bottom:32px}
+.nav-title{
+  padding:0 24px;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--dim);
+  margin-bottom:12px;
+  font-weight:600;
+}
+.nav-item{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px 24px;
+  cursor:pointer;
+  transition:all .2s;
+  border-left:3px solid transparent;
+  color:var(--dim);
+}
+.nav-item:hover{
+  background:var(--bg3);
+  color:var(--ink);
+}
+.nav-item.active{
+  background:var(--bg3);
+  border-left-color:var(--red);
+  color:var(--ink);
+}
+.nav-item .icon{
+  width:20px;height:20px;
+  fill:currentColor;
+  flex-shrink:0;
+}
+.nav-item .label{font-size:14px;font-weight:500}
+.nav-item .badge{
+  margin-left:auto;
+  padding:2px 8px;
+  background:var(--red);
+  color:#fff;
+  border-radius:10px;
+  font-size:11px;
+  font-weight:600;
+}
+
+/* Main Content */
+.main{
+  margin-left:280px;
+  flex:1;
+  padding:32px 40px;
+  max-width:1400px;
 }
 
 /* Header */
@@ -55,292 +120,198 @@ body{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:24px 32px;
+  margin-bottom:32px;
+  padding-bottom:24px;
   border-bottom:1px solid var(--line);
-  backdrop-filter:blur(20px);
-  background:rgba(10,4,6,.6);
-  position:sticky;
-  top:0;
-  z-index:100;
 }
-.brand{display:flex;align-items:center;gap:14px}
-.mark{
-  width:32px;height:32px;
-  fill:var(--red);
-  filter:drop-shadow(0 0 12px rgba(255,45,85,.9));
-  animation:pulse 3s ease-in-out infinite;
-}
-@keyframes pulse{
-  0%,100%{filter:drop-shadow(0 0 12px rgba(255,45,85,.9))}
-  50%{filter:drop-shadow(0 0 20px rgba(255,45,85,1))}
-}
-h1{
-  font-size:22px;
-  letter-spacing:.8px;
+.top h2{
+  font-size:28px;
   font-weight:700;
-  background:linear-gradient(135deg,var(--ink) 0%,var(--red) 100%);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  background-clip:text;
+  color:var(--ink);
 }
-.quota{text-align:right}
-.pips{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
-.pips i{
-  width:28px;height:7px;
-  border-radius:4px;
-  background:rgba(255,255,255,.1);
-  transition:all .3s cubic-bezier(.4,0,.2,1);
-  position:relative;
-  overflow:hidden;
-}
-.pips i::after{
-  content:'';
-  position:absolute;
-  inset:0;
-  background:linear-gradient(90deg,var(--red),var(--red3));
-  transform:scaleX(0);
-  transform-origin:left;
-  transition:transform .4s cubic-bezier(.4,0,.2,1);
-}
-.pips i.on::after{transform:scaleX(1)}
-.quota small{font-size:11.5px;color:var(--dim);letter-spacing:.3px}
-
-/* Main */
-main{
-  max-width:1200px;
-  margin:0 auto;
-  padding:40px 24px 80px;
+.top .subtitle{
+  font-size:14px;
+  color:var(--dim);
+  margin-top:4px;
 }
 
-/* Glass Panel */
-.glass{
-  background:var(--glass);
+/* Cards */
+.card{
+  background:var(--card);
   border:1px solid var(--line);
-  border-radius:24px;
-  backdrop-filter:blur(30px) saturate(180%);
-  box-shadow:
-    0 20px 60px rgba(0,0,0,.6),
-    inset 0 1px 0 rgba(255,255,255,.08),
-    0 0 0 1px rgba(255,45,85,.05);
-  transition:all .3s ease;
+  border-radius:16px;
+  padding:28px;
+  margin-bottom:24px;
+  transition:all .3s;
 }
-.glass:hover{
-  box-shadow:
-    0 24px 70px rgba(0,0,0,.7),
-    inset 0 1px 0 rgba(255,255,255,.1),
-    0 0 0 1px rgba(255,45,85,.1);
+.card:hover{
+  background:var(--card-hover);
+  border-color:rgba(255,45,85,.3);
+  transform:translateY(-2px);
+  box-shadow:0 12px 40px rgba(255,45,85,.15);
 }
-
-/* Search Panel */
-.panel{padding:32px;margin-bottom:24px}
-.field{display:block;margin-bottom:20px}
-.field span{
+.card-title{
+  font-size:18px;
+  font-weight:700;
+  margin-bottom:20px;
+  color:var(--ink);
   display:flex;
   align-items:center;
-  gap:8px;
-  font-size:11.5px;
-  text-transform:uppercase;
-  letter-spacing:1.4px;
-  color:var(--dim);
-  margin-bottom:10px;
-  font-weight:600;
+  gap:10px;
 }
-.field span::before{
+.card-title::before{
   content:'';
-  width:4px;height:4px;
+  width:4px;height:20px;
   background:var(--red);
-  border-radius:50%;
-  box-shadow:0 0 8px var(--red);
+  border-radius:2px;
+}
+
+/* Search Section */
+.field{margin-bottom:20px}
+.field label{
+  display:block;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  color:var(--dim);
+  margin-bottom:8px;
+  font-weight:600;
 }
 input,select{
   width:100%;
   padding:14px 18px;
-  border-radius:14px;
+  border-radius:12px;
   border:1px solid var(--line);
-  background:rgba(0,0,0,.5);
+  background:var(--bg3);
   color:var(--ink);
   font:inherit;
   font-size:15px;
   outline:none;
-  transition:all .25s cubic-bezier(.4,0,.2,1);
+  transition:all .25s;
 }
 input:focus,select:focus{
   border-color:var(--red);
-  box-shadow:0 0 0 4px rgba(255,45,85,.15),0 0 20px rgba(255,45,85,.3);
-  background:rgba(0,0,0,.6);
+  box-shadow:0 0 0 3px rgba(255,45,85,.15);
+  background:var(--bg2);
 }
 input::placeholder{color:var(--dim);opacity:.6}
 
-/* Chips */
 .chips{
   display:flex;
   flex-wrap:wrap;
   gap:8px;
   margin-bottom:20px;
-  padding:4px 0;
 }
 .chips button,.ghost{
   border:1px solid var(--line);
-  background:rgba(255,45,85,.08);
+  background:var(--bg3);
   color:var(--dim);
-  border-radius:999px;
+  border-radius:10px;
   padding:8px 16px;
   font-size:13px;
   font-weight:500;
   cursor:pointer;
-  transition:all .25s cubic-bezier(.4,0,.2,1);
-  position:relative;
-  overflow:hidden;
-}
-.chips button::before,.ghost::before{
-  content:'';
-  position:absolute;
-  inset:0;
-  background:linear-gradient(135deg,var(--red),var(--red3));
-  opacity:0;
-  transition:opacity .25s;
-  z-index:-1;
+  transition:all .2s;
 }
 .chips button:hover,.ghost:hover{
-  color:var(--ink);
+  background:var(--red);
+  color:#fff;
   border-color:var(--red);
-  transform:translateY(-2px);
-  box-shadow:0 8px 20px rgba(255,45,85,.3);
+  transform:translateY(-1px);
 }
-.chips button:hover::before,.ghost:hover::before{opacity:.15}
-.chips button:active,.ghost:active{transform:translateY(0)}
 
-/* Extras */
 .extras{display:grid;gap:12px;margin-bottom:20px}
 .extra{
   display:grid;
   grid-template-columns:160px 1fr 40px;
   gap:10px;
-  animation:slideIn .3s cubic-bezier(.4,0,.2,1);
+  animation:slideIn .3s ease;
 }
 @keyframes slideIn{
-  from{opacity:0;transform:translateY(-10px)}
+  from{opacity:0;transform:translateY(-8px)}
   to{opacity:1;transform:translateY(0)}
 }
 .extra button{
   border:1px solid var(--line);
-  background:rgba(0,0,0,.4);
+  background:var(--bg3);
   color:var(--red);
-  border-radius:12px;
+  border-radius:10px;
   cursor:pointer;
   font-size:18px;
-  font-weight:300;
   transition:all .2s;
-  display:flex;
-  align-items:center;
-  justify-content:center;
 }
 .extra button:hover{
-  background:rgba(255,45,85,.15);
-  border-color:var(--red);
-  transform:rotate(90deg);
+  background:var(--red);
+  color:#fff;
 }
 
-/* Action Row */
-.row{
-  display:flex;
-  gap:12px;
-  align-items:center;
-  margin-top:8px;
-}
+.row{display:flex;gap:12px;align-items:center}
 .primary{
   flex:1;
   padding:16px 24px;
   border:0;
-  border-radius:16px;
+  border-radius:12px;
   cursor:pointer;
-  font:600 16px/1 inherit;
+  font:600 15px/1 inherit;
   color:#fff;
   background:linear-gradient(135deg,var(--red) 0%,var(--red2) 100%);
-  box-shadow:0 12px 35px rgba(225,29,72,.5);
-  transition:all .25s cubic-bezier(.4,0,.2,1);
-  position:relative;
-  overflow:hidden;
-}
-.primary::before{
-  content:'';
-  position:absolute;
-  inset:0;
-  background:linear-gradient(135deg,var(--red3) 0%,var(--red) 100%);
-  opacity:0;
-  transition:opacity .25s;
+  box-shadow:0 8px 24px rgba(225,29,72,.4);
+  transition:all .25s;
 }
 .primary:hover{
   transform:translateY(-2px);
-  box-shadow:0 16px 45px rgba(255,45,85,.65);
+  box-shadow:0 12px 32px rgba(255,45,85,.5);
 }
-.primary:hover::before{opacity:1}
-.primary:active{transform:translateY(0)}
 .primary:disabled{
   opacity:.5;
-  cursor:progress;
+  cursor:not-allowed;
   transform:none;
 }
-.primary span{position:relative;z-index:1}
 
 .hint{
   font-size:12px;
   color:var(--dim);
-  margin-top:14px;
+  margin-top:16px;
   padding:12px 16px;
-  background:rgba(255,45,85,.04);
+  background:var(--bg3);
   border-left:3px solid var(--red);
   border-radius:8px;
-  line-height:1.5;
 }
 
 /* Stats */
 .stats{
   display:grid;
   grid-template-columns:repeat(3,1fr);
-  gap:12px;
+  gap:16px;
   margin-bottom:24px;
 }
-.stats div{
-  text-align:center;
-  padding:20px 16px;
-  border-radius:18px;
+.stat-card{
+  background:var(--card);
   border:1px solid var(--line);
-  background:rgba(255,45,85,.06);
-  backdrop-filter:blur(10px);
+  border-radius:14px;
+  padding:24px;
+  text-align:center;
   transition:all .3s;
-  position:relative;
-  overflow:hidden;
 }
-.stats div::before{
-  content:'';
-  position:absolute;
-  top:0;left:0;right:0;
-  height:2px;
-  background:linear-gradient(90deg,transparent,var(--red),transparent);
-  opacity:0;
-  transition:opacity .3s;
-}
-.stats div:hover{
-  background:rgba(255,45,85,.1);
+.stat-card:hover{
+  background:var(--card-hover);
   transform:translateY(-4px);
-  box-shadow:0 12px 30px rgba(255,45,85,.2);
+  box-shadow:0 12px 32px rgba(255,45,85,.2);
 }
-.stats div:hover::before{opacity:1}
-.stats b{
+.stat-card b{
   display:block;
-  font-size:32px;
+  font-size:36px;
   font-weight:700;
   background:linear-gradient(135deg,var(--red) 0%,var(--red3) 100%);
   -webkit-background-clip:text;
   -webkit-text-fill-color:transparent;
   background-clip:text;
-  margin-bottom:6px;
+  margin-bottom:8px;
 }
-.stats span{
-  font-size:11px;
+.stat-card span{
+  font-size:12px;
   text-transform:uppercase;
-  letter-spacing:1.2px;
+  letter-spacing:1px;
   color:var(--dim);
   font-weight:600;
 }
@@ -349,58 +320,55 @@ input::placeholder{color:var(--dim);opacity:.6}
 .tabs{
   display:flex;
   gap:8px;
-  flex-wrap:wrap;
   margin-bottom:20px;
   padding:6px;
-  background:rgba(255,45,85,.04);
-  border-radius:16px;
+  background:var(--bg3);
+  border-radius:12px;
   border:1px solid var(--line);
 }
 .tabs button{
-  border:1px solid transparent;
+  border:0;
   background:transparent;
   color:var(--dim);
   padding:10px 18px;
-  border-radius:12px;
+  border-radius:8px;
   font-size:13px;
   font-weight:500;
   cursor:pointer;
-  transition:all .25s;
-  position:relative;
+  transition:all .2s;
 }
 .tabs button.on{
-  background:linear-gradient(135deg,var(--red) 0%,var(--red2) 100%);
+  background:var(--red);
   color:#fff;
-  box-shadow:0 4px 15px rgba(255,45,85,.4);
+  box-shadow:0 4px 12px rgba(255,45,85,.3);
 }
 .tabs button:not(.on):hover{
-  background:rgba(255,45,85,.1);
+  background:var(--card-hover);
   color:var(--ink);
 }
 .tabs #export{
   margin-left:auto;
   border:1px solid var(--line);
-  background:rgba(255,45,85,.08);
+  background:var(--bg3);
 }
 
 /* Results */
 .source{
   margin-bottom:16px;
-  border-radius:18px;
+  border-radius:14px;
   border:1px solid var(--line);
-  background:rgba(255,45,85,.05);
-  backdrop-filter:blur(10px);
+  background:var(--card);
   overflow:hidden;
-  animation:fadeIn .4s cubic-bezier(.4,0,.2,1);
+  animation:fadeIn .4s ease;
   transition:all .3s;
 }
 @keyframes fadeIn{
-  from{opacity:0;transform:translateY(15px)}
+  from{opacity:0;transform:translateY(12px)}
   to{opacity:1;transform:translateY(0)}
 }
 .source:hover{
   border-color:rgba(255,45,85,.3);
-  box-shadow:0 12px 35px rgba(255,45,85,.15);
+  box-shadow:0 8px 28px rgba(255,45,85,.15);
   transform:translateY(-2px);
 }
 .source>header{
@@ -408,7 +376,7 @@ input::placeholder{color:var(--dim);opacity:.6}
   align-items:center;
   gap:12px;
   padding:16px 20px;
-  background:rgba(0,0,0,.35);
+  background:var(--bg3);
   font-size:13px;
   border-bottom:1px solid var(--line);
 }
@@ -423,13 +391,13 @@ input::placeholder{color:var(--dim);opacity:.6}
   font-size:12px;
   padding:4px 10px;
   background:rgba(255,45,85,.1);
-  border-radius:8px;
+  border-radius:6px;
 }
 .source .body{padding:8px 20px 20px}
 
 .item{
   padding:14px 0;
-  border-bottom:1px solid rgba(255,255,255,.06);
+  border-bottom:1px solid rgba(255,255,255,.05);
   transition:all .2s;
 }
 .item:last-child{border:0}
@@ -441,12 +409,10 @@ input::placeholder{color:var(--dim);opacity:.6}
   font-size:14.5px;
   word-break:break-word;
   transition:all .2s;
-  display:inline-block;
 }
 .item a:hover{
   color:var(--red);
   text-decoration:underline;
-  text-underline-offset:3px;
 }
 .item p{
   font-size:13px;
@@ -464,7 +430,7 @@ input::placeholder{color:var(--dim);opacity:.6}
 .item .meta code{
   font-size:11px;
   padding:4px 10px;
-  border-radius:8px;
+  border-radius:6px;
   background:rgba(255,45,85,.15);
   color:#ffb3c4;
   font-weight:500;
@@ -476,50 +442,151 @@ input::placeholder{color:var(--dim);opacity:.6}
   padding:60px 20px;
   color:var(--dim);
   font-size:14px;
-  background:rgba(255,45,85,.03);
-  border-radius:16px;
+  background:var(--bg3);
+  border-radius:14px;
   border:1px dashed var(--line);
 }
 
-/* Footer */
-footer{
-  text-align:center;
-  padding:32px 20px;
+/* Quota Info */
+.quota-info{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:24px;
+  margin-bottom:24px;
+}
+.quota-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:20px;
+}
+.quota-header h3{
+  font-size:18px;
+  font-weight:700;
+  color:var(--ink);
+}
+.quota-header .cost{
+  font-size:24px;
+  font-weight:700;
+  color:var(--red);
+}
+.quota-details{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:16px;
+  margin-bottom:20px;
+}
+.quota-detail{
+  padding:16px;
+  background:var(--bg3);
+  border-radius:10px;
+  border:1px solid var(--line);
+}
+.quota-detail .label{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  color:var(--dim);
+  margin-bottom:6px;
+}
+.quota-detail .value{
+  font-size:20px;
+  font-weight:700;
+  color:var(--ink);
+}
+.quota-detail .value small{
   font-size:12px;
   color:var(--dim);
-  border-top:1px solid var(--line);
-  margin-top:60px;
-  background:rgba(10,4,6,.5);
-  backdrop-filter:blur(10px);
+  font-weight:400;
+  margin-left:4px;
 }
-footer a{
+.pips{
+  display:flex;
+  gap:6px;
+  margin-top:16px;
+}
+.pips i{
+  flex:1;
+  height:8px;
+  border-radius:4px;
+  background:var(--bg3);
+  transition:all .3s;
+}
+.pips i.on{
+  background:linear-gradient(90deg,var(--red),var(--red3));
+  box-shadow:0 0 10px rgba(255,45,85,.5);
+}
+
+/* Info Section */
+.info-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:20px;
+}
+.info-card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:24px;
+  transition:all .3s;
+}
+.info-card:hover{
+  background:var(--card-hover);
+  transform:translateY(-2px);
+}
+.info-card h4{
+  font-size:16px;
+  font-weight:700;
+  color:var(--ink);
+  margin-bottom:12px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.info-card p{
+  font-size:13px;
+  color:var(--dim);
+  line-height:1.7;
+}
+.info-card ul{
+  list-style:none;
+  margin-top:12px;
+}
+.info-card li{
+  padding:8px 0;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+  color:var(--dim);
+}
+.info-card li:last-child{border:0}
+.info-card li::before{
+  content:'→';
   color:var(--red);
-  text-decoration:none;
-  font-weight:600;
-  transition:all .2s;
-}
-footer a:hover{
-  color:var(--red3);
-  text-decoration:underline;
+  margin-right:8px;
 }
 
 /* Responsive */
-@media(max-width:768px){
-  .top{padding:18px 20px;flex-direction:column;gap:16px}
-  .quota{text-align:center;width:100%}
-  .pips{justify-content:center}
-  main{padding:24px 16px 60px}
-  .panel{padding:24px 20px}
-  .extra{grid-template-columns:1fr 1fr 40px}
+@media(max-width:1024px){
+  .sidebar{width:240px}
+  .main{margin-left:240px;padding:24px}
   .stats{grid-template-columns:1fr}
-  .row{flex-direction:column}
-  .primary{width:100%}
-  .tabs{padding:4px}
-  .tabs button{padding:8px 14px;font-size:12px}
-  h1{font-size:20px}
+  .info-grid{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .sidebar{
+    width:100%;
+    position:relative;
+    border-right:0;
+    border-bottom:1px solid var(--line);
+  }
+  .main{margin-left:0;padding:20px}
+  body{flex-direction:column}
+  .extra{grid-template-columns:1fr 1fr 40px}
+  .quota-details{grid-template-columns:1fr}
 }
 
-/* Loading State */
+/* Loading */
 .loading{
   display:inline-block;
   width:16px;height:16px;
@@ -534,98 +601,271 @@ footer a:hover{
 </style>
 </head>
 <body>
-<div class="orbs"><span></span><span></span><span></span></div>
-
-<header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 24 24" class="mark">
-      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 0 1 6.6 5.2h-3a4 4 0 0 0-7.2 0h-3A6.8 6.8 0 0 1 12 5.2Zm0 13.6a6.8 6.8 0 0 1-6.6-5.2h3a4 4 0 0 0 7.2 0h3a6.8 6.8 0 0 1-6.6 5.2Z"/>
-    </svg>
-    <h1>BazaInf</h1>
-  </div>
-  <div class="quota">
-    <div class="pips" id="pips"></div>
-    <small id="quotaText">…</small>
-  </div>
-</header>
-
-<main>
-  <section class="panel glass">
-    <label class="field">
-      <span>Промпт / цель поиска</span>
-      <input id="query" placeholder="ник, email, домен, IP, телефон, ФИО, компания…" autocomplete="off" maxlength="400" />
-    </label>
-    
-    <div class="chips" id="chips">
-      <button data-k="username">👤 username</button>
-      <button data-k="email">📧 email</button>
-      <button data-k="domain">🌐 домен</button>
-      <button data-k="ip">🔗 IP</button>
-      <button data-k="phone">📱 телефон</button>
-      <button data-k="text">🔍 текст</button>
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" class="mark">
+        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 0 1 6.6 5.2h-3a4 4 0 0 0-7.2 0h-3A6.8 6.8 0 0 1 12 5.2Zm0 13.6a6.8 6.8 0 0 1-6.6-5.2h3a4 4 0 0 0 7.2 0h3a6.8 6.8 0 0 1-6.6 5.2Z"/>
+      </svg>
+      <h1>BazaInf</h1>
     </div>
-    
-    <div id="extras" class="extras"></div>
-    
-    <div class="row">
-      <button id="addExtra" class="ghost">+ дополнить данными</button>
-      <button id="run" class="primary">
-        <span>🚀 Запустить сбор</span>
-      </button>
+    <div class="brand-sub">OSINT Platform</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-title">Навигация</div>
+    <div class="nav-item active" data-section="osint">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <span class="label">Осинт</span>
     </div>
-    
-    <p class="hint">💡 Один запуск = до 12 целей × все применимые источники. Используйте чипы для быстрого добавления типов данных.</p>
+    <div class="nav-item" data-section="quota">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <span class="label">Твой лимит</span>
+      <span class="badge" id="quotaBadge">5</span>
+    </div>
+    <div class="nav-item" data-section="info">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      <span class="label">Инфо</span>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <!-- OSINT Section -->
+  <section id="section-osint">
+    <div class="top">
+      <div>
+        <h2>🔍 OSINT Поиск</h2>
+        <div class="subtitle">Сбор информации из открытых источников</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Параметры поиска</div>
+      
+      <div class="field">
+        <label>Промпт / цель поиска</label>
+        <input id="query" placeholder="ник, email, домен, IP, телефон, ФИО, компания…" autocomplete="off" maxlength="400" />
+      </div>
+      
+      <div class="chips" id="chips">
+        <button data-k="username">👤 username</button>
+        <button data-k="email">📧 email</button>
+        <button data-k="domain">🌐 домен</button>
+        <button data-k="ip">🔗 IP</button>
+        <button data-k="phone">📱 телефон</button>
+        <button data-k="text">🔍 текст</button>
+      </div>
+      
+      <div id="extras" class="extras"></div>
+      
+      <div class="row">
+        <button id="addExtra" class="ghost">+ дополнить данными</button>
+        <button id="run" class="primary">🚀 Запустить сбор</button>
+      </div>
+      
+      <p class="hint">💡 Один запуск = до 12 целей × все применимые источники. Используйте чипы для быстрого добавления типов данных.</p>
+    </div>
+
+    <section class="stats" id="stats" hidden>
+      <div class="stat-card">
+        <b id="statFound">0</b>
+        <span>находок</span>
+      </div>
+      <div class="stat-card">
+        <b id="statSources">0</b>
+        <span>источников</span>
+      </div>
+      <div class="stat-card">
+        <b id="statTime">0.0</b>
+        <span>секунд</span>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs" hidden>
+      <button data-g="all" class="on">📋 Все</button>
+      <button data-g="search">🔎 Поиск</button>
+      <button data-g="accounts">👥 Аккаунты</button>
+      <button data-g="infra">🏗️ Инфраструктура</button>
+      <button id="export" class="ghost">💾 Экспорт JSON</button>
+    </nav>
+
+    <section id="results"></section>
   </section>
 
-  <section class="stats" id="stats" hidden>
-    <div>
-      <b id="statFound">0</b>
-      <span>находок</span>
+  <!-- Quota Section -->
+  <section id="section-quota" hidden>
+    <div class="top">
+      <div>
+        <h2>💳 Твой лимит</h2>
+        <div class="subtitle">Информация о доступных запросах и их стоимости</div>
+      </div>
     </div>
-    <div>
-      <b id="statSources">0</b>
-      <span>источников</span>
+
+    <div class="quota-info">
+      <div class="quota-header">
+        <h3>Общая стоимость запросов</h3>
+        <div class="cost" id="totalCost">$0.00</div>
+      </div>
+      
+      <div class="quota-details">
+        <div class="quota-detail">
+          <div class="label">Осталось запросов</div>
+          <div class="value"><span id="quotaRemaining">5</span><small>из 5</small></div>
+        </div>
+        <div class="quota-detail">
+          <div class="label">Восстановление через</div>
+          <div class="value" id="quotaReset">24 ч</div>
+        </div>
+        <div class="quota-detail">
+          <div class="label">Стоимость за запрос</div>
+          <div class="value">$0.10</div>
+        </div>
+        <div class="quota-detail">
+          <div class="label">Использовано сегодня</div>
+          <div class="value" id="usedToday">0</div>
+        </div>
+      </div>
+      
+      <div class="pips" id="pips"></div>
     </div>
-    <div>
-      <b id="statTime">0.0</b>
-      <span>секунд</span>
+
+    <div class="card">
+      <div class="card-title">История расходов</div>
+      <div id="expenseHistory">
+        <p class="empty">Пока нет расходов</p>
+      </div>
     </div>
   </section>
 
-  <nav class="tabs" id="tabs" hidden>
-    <button data-g="all" class="on">📋 Все</button>
-    <button data-g="search">🔎 Поиск</button>
-    <button data-g="accounts">👥 Аккаунты</button>
-    <button data-g="infra">🏗️ Инфраструктура</button>
-    <button id="export" class="ghost">💾 Экспорт JSON</button>
-  </nav>
+  <!-- Info Section -->
+  <section id="section-info" hidden>
+    <div class="top">
+      <div>
+        <h2>ℹ️ Информация</h2>
+        <div class="subtitle">О платформе и возможностях</div>
+      </div>
+    </div>
 
-  <section id="results"></section>
+    <div class="info-grid">
+      <div class="info-card">
+        <h4>🎯 О платформе</h4>
+        <p>BazaInf — это мощная OSINT платформа для сбора информации из открытых источников. Мы агрегируем данные из множества источников для быстрого и эффективного поиска.</p>
+      </div>
+      
+      <div class="info-card">
+        <h4>⚡ Возможности</h4>
+        <ul>
+          <li>Поиск по username, email, домену, IP</li>
+          <li>Анализ телефонных номеров</li>
+          <li>Поиск по ФИО и компаниям</li>
+          <li>Экспорт результатов в JSON</li>
+          <li>До 12 целей за один запуск</li>
+        </ul>
+      </div>
+      
+      <div class="info-card">
+        <h4>💰 Тарификация</h4>
+        <p>Каждый запрос оценивается в $0.10. Вы получаете 5 бесплатных запросов каждые 24 часа. Стоимость всех ваших запросов отображается в разделе "Твой лимит".</p>
+      </div>
+      
+      <div class="info-card">
+        <h4>🔒 Безопасность</h4>
+        <p>Все данные обрабатываются безопасно. Мы не храним ваши запросы дольше необходимого. Результаты удаляются через 7 дней после поиска.</p>
+      </div>
+      
+      <div class="info-card">
+        <h4>📊 Источники данных</h4>
+        <ul>
+          <li>Социальные сети и форумы</li>
+          <li>Публичные базы данных</li>
+          <li>WHOIS и DNS записи</li>
+          <li>Поисковые системы</li>
+          <li>Специализированные OSINT базы</li>
+        </ul>
+      </div>
+      
+      <div class="info-card">
+        <h4>🛠️ Поддержка</h4>
+        <p>Если у вас возникли вопросы или проблемы, свяжитесь с нами:</p>
+        <ul>
+          <li>Email: support@bazainf.com</li>
+          <li>API Status: <a href="/api/health" style="color:var(--red)">health</a></li>
+          <li>Документация: docs.bazainf.com</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </main>
-
-<footer>
-  BazaInf · 5 запусков / 24 ч · <a href="/api/health">health</a>
-</footer>
 
 <script>
 const $=(s)=>document.querySelector(s);
+const $$=(s)=>document.querySelectorAll(s);
 const KINDS=["username","email","domain","ip","phone","text"];
-const state={findings:[],running:false,filter:"all"};
+const state={
+  findings:[],
+  running:false,
+  filter:"all",
+  currentSection:"osint",
+  totalQueries:0,
+  costPerQuery:0.10
+};
+
+// Navigation
+$$('.nav-item').forEach(item=>{
+  item.onclick=()=>{
+    const section=item.dataset.section;
+    state.currentSection=section;
+    
+    $$('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    
+    $$('#section-osint, #section-quota, #section-info').forEach(s=>s.hidden=true);
+    $(`#section-${section}`).hidden=false;
+  };
+});
 
 async function loadQuota(){
   try{
     const q=await fetch("/api/quota").then(r=>r.json());
-    const pips=$("#pips");pips.innerHTML="";
+    const pips=$("#pips");
+    pips.innerHTML="";
+    
     for(let i=0;i<q.limit;i++){
       const p=document.createElement("i");
       if(i<q.remaining)p.className="on";
       pips.append(p);
     }
-    $("#quotaText").textContent=q.remaining>0
-      ?`осталось ${q.remaining} из ${q.limit}`
-      :`сброс через ${Math.ceil(q.reset_in/3600)} ч`;
+    
+    $("#quotaRemaining").textContent=q.remaining;
+    $("#quotaBadge").textContent=q.remaining;
+    
+    const resetHours=Math.ceil(q.reset_in/3600);
+    $("#quotaReset").textContent=`${resetHours} ч`;
+    
+    // Calculate costs
+    state.totalQueries=q.limit-q.remaining;
+    const totalCost=state.totalQueries*state.costPerQuery;
+    $("#totalCost").textContent=`$${totalCost.toFixed(2)}`;
+    $("#usedToday").textContent=state.totalQueries;
+    
+    // Update expense history
+    if(state.totalQueries>0){
+      $("#expenseHistory").innerHTML=`
+        <div style="padding:12px;background:var(--bg3);border-radius:10px;border:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <span style="color:var(--dim);font-size:13px">Сегодня</span>
+            <span style="color:var(--ink);font-weight:600">${state.totalQueries} запросов</span>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="color:var(--dim);font-size:13px">Стоимость</span>
+            <span style="color:var(--red);font-weight:700">$${totalCost.toFixed(2)}</span>
+          </div>
+        </div>
+      `;
+    }
   }catch(e){
-    $("#quotaText").textContent="ошибка загрузки";
+    console.error('Failed to load quota:',e);
   }
 }
 
@@ -750,13 +990,13 @@ async function run(){
   state.findings=[];
   state.filter="all";
   
-  document.querySelectorAll("#tabs button[data-g]").forEach(b=>
+  $$("#tabs button[data-g]").forEach(b=>
     b.classList.toggle("on",b.dataset.g==="all")
   );
   
   const btn=$("#run");
   btn.disabled=true;
-  btn.innerHTML='<span class="loading"></span><span>Собираю данные…</span>';
+  btn.innerHTML='<span class="loading"></span>Собираю данные…';
   
   $("#results").innerHTML="";
   $("#stats").hidden=true;
@@ -823,7 +1063,7 @@ async function run(){
   }finally{
     state.running=false;
     btn.disabled=false;
-    btn.innerHTML='<span>🚀 Запустить сбор</span>';
+    btn.innerHTML='🚀 Запустить сбор';
     await loadQuota();
     
     if(!state.findings.length){
@@ -832,14 +1072,14 @@ async function run(){
   }
 }
 
-document.querySelectorAll("#chips button").forEach(b=>
+$$("#chips button").forEach(b=>
   b.onclick=()=>addExtra(b.dataset.k)
 );
 
-document.querySelectorAll("#tabs button[data-g]").forEach(b=>
+$$("#tabs button[data-g]").forEach(b=>
   b.onclick=()=>{
     state.filter=b.dataset.g;
-    document.querySelectorAll("#tabs button[data-g]").forEach(x=>
+    $$("#tabs button[data-g]").forEach(x=>
       x.classList.toggle("on",x===b)
     );
     render();
@@ -862,4 +1102,4 @@ $("#export").onclick=()=>{
 loadQuota();
 </script>
 </body>
-</html>
+  </html>
