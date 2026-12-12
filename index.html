@@ -4,803 +4,203 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>BazaInf — OSINT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['"IBM Plex Mono"','monospace'], mono: ['"JetBrains Mono"','monospace'] },
+  colors: { cy: '#22f0e6', blu: '#5b8cff', grn: '#39ff88', warn: '#ff6b5c', ink: '#0a0d12', line: 'rgba(110,150,200,.18)' }
+}}}
+</script>
 <style>
-:root{
-  --bg:#0a0406;
-  --bg2:#120810;
-  --bg3:#1a0f15;
-  --red:#ff2d55;
-  --red2:#e11d48;
-  --red3:#ff6b3d;
-  --ink:#f5e9ec;
-  --dim:#a68b93;
-  --line:rgba(255,45,85,.2);
-  --card:#1a0f15;
-  --card-hover:#221419;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{
-  min-height:100vh;
-  background:var(--bg);
-  color:var(--ink);
-  font:15px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif;
-  overflow-x:hidden;
-  display:flex;
-}
+  :root { color-scheme: dark; --cy: #22f0e6; --blu: #5b8cff; --grn: #39ff88; --warn: #ff6b5c; --line: rgba(110,150,200,.18); --panel: rgba(14,19,27,.85); }
+  html, body { height: 100%; overflow: hidden; margin: 0; }
+  body { color: #d9e2ec; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; -webkit-font-smoothing: antialiased;
+    background-color: #0a0d12; background-image: radial-gradient(60vw 40vw at 0% 0%, rgba(91,140,255,.12), transparent 70%), radial-gradient(45vw 35vw at 100% 100%, rgba(34,240,230,.07), transparent 70%); }
+  .sel, textarea, input { user-select: text; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  *::-webkit-scrollbar { width: 6px; height: 6px; } *::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; }
+  
+  .panel { background: var(--panel); border: 1px solid var(--line); }
+  .hud { position: relative; background: var(--panel); border: 1px solid var(--line); }
+  .hud::before, .hud::after { content: ''; position: absolute; width: 10px; height: 10px; border: 1px solid var(--cy); pointer-events: none; z-index: 2; }
+  .hud::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .hud::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  .cut { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+  
+  .budget-bar { height: 6px; background: repeating-linear-gradient(90deg, rgba(110,150,200,.2) 0 6px, transparent 6px 8px); }
+  .budget-fill { height: 100%; background: repeating-linear-gradient(90deg, var(--cy) 0 6px, transparent 6px 8px); transition: width 0.5s ease; }
+  .budget-fill.hot { background: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px); }
 
-/* Sidebar */
-.sidebar{
-  width:280px;
-  background:var(--bg2);
-  border-right:1px solid var(--line);
-  padding:24px 0;
-  position:fixed;
-  left:0;
-  top:0;
-  bottom:0;
-  overflow-y:auto;
-  z-index:100;
-}
-.sidebar-header{
-  padding:0 24px 24px;
-  border-bottom:1px solid var(--line);
-  margin-bottom:24px;
-}
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-.mark{
-  width:36px;height:36px;
-  fill:var(--red);
-  filter:drop-shadow(0 0 10px rgba(255,45,85,.8));
-}
-.brand h1{
-  font-size:24px;
-  font-weight:700;
-  background:linear-gradient(135deg,var(--ink) 0%,var(--red) 100%);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.brand-sub{font-size:12px;color:var(--dim);letter-spacing:.5px}
-
-.nav-section{margin-bottom:32px}
-.nav-title{
-  padding:0 24px;
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:1.5px;
-  color:var(--dim);
-  margin-bottom:12px;
-  font-weight:600;
-}
-.nav-item{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:12px 24px;
-  cursor:pointer;
-  transition:all .2s;
-  border-left:3px solid transparent;
-  color:var(--dim);
-}
-.nav-item:hover{
-  background:var(--bg3);
-  color:var(--ink);
-}
-.nav-item.active{
-  background:var(--bg3);
-  border-left-color:var(--red);
-  color:var(--ink);
-}
-.nav-item .icon{
-  width:20px;height:20px;
-  fill:currentColor;
-  flex-shrink:0;
-}
-.nav-item .label{font-size:14px;font-weight:500}
-.nav-item .badge{
-  margin-left:auto;
-  padding:2px 8px;
-  background:var(--red);
-  color:#fff;
-  border-radius:10px;
-  font-size:11px;
-  font-weight:600;
-}
-
-/* Main Content */
-.main{
-  margin-left:280px;
-  flex:1;
-  padding:32px 40px;
-  max-width:1400px;
-}
-
-/* Header */
-.top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:32px;
-  padding-bottom:24px;
-  border-bottom:1px solid var(--line);
-}
-.top h2{
-  font-size:28px;
-  font-weight:700;
-  color:var(--ink);
-}
-.top .subtitle{
-  font-size:14px;
-  color:var(--dim);
-  margin-top:4px;
-}
-
-/* Cards */
-.card{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:28px;
-  margin-bottom:24px;
-  transition:all .3s;
-}
-.card:hover{
-  background:var(--card-hover);
-  border-color:rgba(255,45,85,.3);
-  transform:translateY(-2px);
-  box-shadow:0 12px 40px rgba(255,45,85,.15);
-}
-.card-title{
-  font-size:18px;
-  font-weight:700;
-  margin-bottom:20px;
-  color:var(--ink);
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-.card-title::before{
-  content:'';
-  width:4px;height:20px;
-  background:var(--red);
-  border-radius:2px;
-}
-
-/* Search Section */
-.field{margin-bottom:20px}
-.field label{
-  display:block;
-  font-size:12px;
-  text-transform:uppercase;
-  letter-spacing:1.2px;
-  color:var(--dim);
-  margin-bottom:8px;
-  font-weight:600;
-}
-input,select{
-  width:100%;
-  padding:14px 18px;
-  border-radius:12px;
-  border:1px solid var(--line);
-  background:var(--bg3);
-  color:var(--ink);
-  font:inherit;
-  font-size:15px;
-  outline:none;
-  transition:all .25s;
-}
-input:focus,select:focus{
-  border-color:var(--red);
-  box-shadow:0 0 0 3px rgba(255,45,85,.15);
-  background:var(--bg2);
-}
-input::placeholder{color:var(--dim);opacity:.6}
-
-.chips{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-bottom:20px;
-}
-.chips button,.ghost{
-  border:1px solid var(--line);
-  background:var(--bg3);
-  color:var(--dim);
-  border-radius:10px;
-  padding:8px 16px;
-  font-size:13px;
-  font-weight:500;
-  cursor:pointer;
-  transition:all .2s;
-}
-.chips button:hover,.ghost:hover{
-  background:var(--red);
-  color:#fff;
-  border-color:var(--red);
-  transform:translateY(-1px);
-}
-
-.extras{display:grid;gap:12px;margin-bottom:20px}
-.extra{
-  display:grid;
-  grid-template-columns:160px 1fr 40px;
-  gap:10px;
-  animation:slideIn .3s ease;
-}
-@keyframes slideIn{
-  from{opacity:0;transform:translateY(-8px)}
-  to{opacity:1;transform:translateY(0)}
-}
-.extra button{
-  border:1px solid var(--line);
-  background:var(--bg3);
-  color:var(--red);
-  border-radius:10px;
-  cursor:pointer;
-  font-size:18px;
-  transition:all .2s;
-}
-.extra button:hover{
-  background:var(--red);
-  color:#fff;
-}
-
-.row{display:flex;gap:12px;align-items:center}
-.primary{
-  flex:1;
-  padding:16px 24px;
-  border:0;
-  border-radius:12px;
-  cursor:pointer;
-  font:600 15px/1 inherit;
-  color:#fff;
-  background:linear-gradient(135deg,var(--red) 0%,var(--red2) 100%);
-  box-shadow:0 8px 24px rgba(225,29,72,.4);
-  transition:all .25s;
-}
-.primary:hover{
-  transform:translateY(-2px);
-  box-shadow:0 12px 32px rgba(255,45,85,.5);
-}
-.primary:disabled{
-  opacity:.5;
-  cursor:not-allowed;
-  transform:none;
-}
-
-.hint{
-  font-size:12px;
-  color:var(--dim);
-  margin-top:16px;
-  padding:12px 16px;
-  background:var(--bg3);
-  border-left:3px solid var(--red);
-  border-radius:8px;
-}
-
-/* Stats */
-.stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:16px;
-  margin-bottom:24px;
-}
-.stat-card{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:24px;
-  text-align:center;
-  transition:all .3s;
-}
-.stat-card:hover{
-  background:var(--card-hover);
-  transform:translateY(-4px);
-  box-shadow:0 12px 32px rgba(255,45,85,.2);
-}
-.stat-card b{
-  display:block;
-  font-size:36px;
-  font-weight:700;
-  background:linear-gradient(135deg,var(--red) 0%,var(--red3) 100%);
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-  background-clip:text;
-  margin-bottom:8px;
-}
-.stat-card span{
-  font-size:12px;
-  text-transform:uppercase;
-  letter-spacing:1px;
-  color:var(--dim);
-  font-weight:600;
-}
-
-/* Tabs */
-.tabs{
-  display:flex;
-  gap:8px;
-  margin-bottom:20px;
-  padding:6px;
-  background:var(--bg3);
-  border-radius:12px;
-  border:1px solid var(--line);
-}
-.tabs button{
-  border:0;
-  background:transparent;
-  color:var(--dim);
-  padding:10px 18px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:500;
-  cursor:pointer;
-  transition:all .2s;
-}
-.tabs button.on{
-  background:var(--red);
-  color:#fff;
-  box-shadow:0 4px 12px rgba(255,45,85,.3);
-}
-.tabs button:not(.on):hover{
-  background:var(--card-hover);
-  color:var(--ink);
-}
-.tabs #export{
-  margin-left:auto;
-  border:1px solid var(--line);
-  background:var(--bg3);
-}
-
-/* Results */
-.source{
-  margin-bottom:16px;
-  border-radius:14px;
-  border:1px solid var(--line);
-  background:var(--card);
-  overflow:hidden;
-  animation:fadeIn .4s ease;
-  transition:all .3s;
-}
-@keyframes fadeIn{
-  from{opacity:0;transform:translateY(12px)}
-  to{opacity:1;transform:translateY(0)}
-}
-.source:hover{
-  border-color:rgba(255,45,85,.3);
-  box-shadow:0 8px 28px rgba(255,45,85,.15);
-  transform:translateY(-2px);
-}
-.source>header{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:16px 20px;
-  background:var(--bg3);
-  font-size:13px;
-  border-bottom:1px solid var(--line);
-}
-.source>header b{
-  color:var(--red);
-  font-size:15px;
-  font-weight:700;
-}
-.source>header .err{
-  margin-left:auto;
-  color:var(--dim);
-  font-size:12px;
-  padding:4px 10px;
-  background:rgba(255,45,85,.1);
-  border-radius:6px;
-}
-.source .body{padding:8px 20px 20px}
-
-.item{
-  padding:14px 0;
-  border-bottom:1px solid rgba(255,255,255,.05);
-  transition:all .2s;
-}
-.item:last-child{border:0}
-.item:hover{padding-left:8px}
-.item a{
-  color:#ff8fa8;
-  text-decoration:none;
-  font-weight:600;
-  font-size:14.5px;
-  word-break:break-word;
-  transition:all .2s;
-}
-.item a:hover{
-  color:var(--red);
-  text-decoration:underline;
-}
-.item p{
-  font-size:13px;
-  color:var(--dim);
-  margin-top:6px;
-  word-break:break-word;
-  line-height:1.6;
-}
-.item .meta{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:10px;
-}
-.item .meta code{
-  font-size:11px;
-  padding:4px 10px;
-  border-radius:6px;
-  background:rgba(255,45,85,.15);
-  color:#ffb3c4;
-  font-weight:500;
-  border:1px solid rgba(255,45,85,.2);
-}
-
-.empty{
-  text-align:center;
-  padding:60px 20px;
-  color:var(--dim);
-  font-size:14px;
-  background:var(--bg3);
-  border-radius:14px;
-  border:1px dashed var(--line);
-}
-
-/* Quota Info */
-.quota-info{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:24px;
-  margin-bottom:24px;
-}
-.quota-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:20px;
-}
-.quota-header h3{
-  font-size:18px;
-  font-weight:700;
-  color:var(--ink);
-}
-.quota-header .cost{
-  font-size:24px;
-  font-weight:700;
-  color:var(--red);
-}
-.quota-header .cost small{
-  font-size:12px;
-  color:var(--dim);
-  font-weight:400;
-  margin-left:6px;
-}
-.quota-details{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:16px;
-  margin-bottom:20px;
-}
-.quota-detail{
-  padding:16px;
-  background:var(--bg3);
-  border-radius:10px;
-  border:1px solid var(--line);
-}
-.quota-detail .label{
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:1px;
-  color:var(--dim);
-  margin-bottom:6px;
-}
-.quota-detail .value{
-  font-size:20px;
-  font-weight:700;
-  color:var(--ink);
-}
-.quota-detail .value small{
-  font-size:12px;
-  color:var(--dim);
-  font-weight:400;
-  margin-left:4px;
-}
-.pips{
-  display:flex;
-  gap:6px;
-  margin-top:16px;
-}
-.pips i{
-  flex:1;
-  height:8px;
-  border-radius:4px;
-  background:var(--bg3);
-  transition:all .3s;
-}
-.pips i.on{
-  background:linear-gradient(90deg,var(--red),var(--red3));
-  box-shadow:0 0 10px rgba(255,45,85,.5);
-}
-
-/* Info Section */
-.info-block{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:28px;
-  margin-bottom:20px;
-}
-.info-block h3{
-  font-size:18px;
-  font-weight:700;
-  color:var(--ink);
-  margin-bottom:14px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-.info-block h3::before{
-  content:'';
-  width:4px;height:20px;
-  background:var(--red);
-  border-radius:2px;
-}
-.info-block p{
-  font-size:14px;
-  color:var(--dim);
-  line-height:1.8;
-  margin-bottom:12px;
-}
-.info-block p:last-child{margin-bottom:0}
-.info-block ul{
-  list-style:none;
-  margin-top:12px;
-}
-.info-block li{
-  padding:10px 0;
-  border-bottom:1px solid var(--line);
-  font-size:13.5px;
-  color:var(--dim);
-  line-height:1.6;
-  display:flex;
-  align-items:flex-start;
-  gap:10px;
-}
-.info-block li:last-child{border:0}
-.info-block li::before{
-  content:'→';
-  color:var(--red);
-  font-weight:700;
-  flex-shrink:0;
-}
-.info-block .highlight{
-  color:var(--red);
-  font-weight:600;
-}
-
-/* Responsive */
-@media(max-width:1024px){
-  .sidebar{width:240px}
-  .main{margin-left:240px;padding:24px}
-  .stats{grid-template-columns:1fr}
-  .quota-details{grid-template-columns:1fr}
-}
-@media(max-width:768px){
-  .sidebar{
-    width:100%;
-    position:relative;
-    border-right:0;
-    border-bottom:1px solid var(--line);
-  }
-  .main{margin-left:0;padding:20px}
-  body{flex-direction:column}
-  .extra{grid-template-columns:1fr 1fr 40px}
-}
-
-/* Loading */
-.loading{
-  display:inline-block;
-  width:16px;height:16px;
-  border:2px solid rgba(255,255,255,.3);
-  border-top-color:#fff;
-  border-radius:50%;
-  animation:spin .8s linear infinite;
-  margin-right:8px;
-  vertical-align:middle;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
+  .nav-item { border-left: 2px solid transparent; transition: all .2s; cursor: pointer; }
+  .nav-item.active { border-left-color: var(--cy); background: rgba(34,240,230,.05); color: var(--cy); }
+  
+  .source-card { border: 1px solid var(--line); background: rgba(0,0,0,.25); transition: all .2s; }
+  .source-card:hover { border-color: rgba(34,240,230,.4); background: rgba(34,240,230,.03); }
+  .item-link { color: #bcd2ff; text-decoration: none; font-weight: 500; }
+  .item-link:hover { color: var(--cy); text-decoration: underline; }
 </style>
 </head>
-<body>
-<aside class="sidebar">
-  <div class="sidebar-header">
-    <div class="brand">
-      <svg viewBox="0 0 24 24" class="mark">
-        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 0 1 6.6 5.2h-3a4 4 0 0 0-7.2 0h-3A6.8 6.8 0 0 1 12 5.2Zm0 13.6a6.8 6.8 0 0 1-6.6-5.2h3a4 4 0 0 0 7.2 0h3a6.8 6.8 0 0 1-6.6 5.2Z"/>
-      </svg>
-      <h1>BazaInf</h1>
-    </div>
-    <div class="brand-sub">OSINT Platform</div>
-  </div>
+<body class="h-full flex">
 
-  <div class="nav-section">
-    <div class="nav-title">Навигация</div>
-    <div class="nav-item active" data-section="osint">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-      <span class="label">Осинт</span>
-    </div>
-    <div class="nav-item" data-section="quota">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-      <span class="label">Твой лимит</span>
-      <span class="badge" id="quotaBadge">5</span>
-    </div>
-    <div class="nav-item" data-section="info">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-      <span class="label">Инфо</span>
-    </div>
+<!-- Sidebar -->
+<aside class="w-64 border-r border-line bg-[#0d1219] flex flex-col shrink-0 h-full">
+  <div class="p-5 border-b border-line">
+    <div class="text-lg font-semibold text-white tracking-wide">BazaInf<span class="text-cy">.</span></div>
+    <div class="text-[10px] text-white/40 uppercase tracking-widest mt-1">OSINT Platform</div>
   </div>
+  
+  <nav class="flex-1 py-4 flex flex-col gap-1 overflow-y-auto">
+    <button class="nav-item active px-5 py-3 flex items-center gap-3 text-left" data-section="osint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <span class="text-sm font-medium">Поиск</span>
+    </button>
+    <button class="nav-item px-5 py-3 flex items-center gap-3 text-white/50 hover:text-white text-left" data-section="quota">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <span class="text-sm font-medium">Бюджет</span>
+    </button>
+    <button class="nav-item px-5 py-3 flex items-center gap-3 text-white/50 hover:text-white text-left" data-section="info">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      <span class="text-sm font-medium">Инфо</span>
+    </button>
+  </nav>
+  
+  <!-- Табличка v2.0 HUD Edition удалена -->
 </aside>
 
-<main class="main">
-  <!-- OSINT Section -->
-  <section id="section-osint">
-    <div class="top">
-      <div>
-        <h2>🔍 OSINT Поиск</h2>
-        <div class="subtitle">Сбор информации из открытых источников</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Параметры поиска</div>
-      
-      <div class="field">
-        <label>Промпт / цель поиска</label>
-        <input id="query" placeholder="ник, email, домен, IP, телефон, ФИО, компания…" autocomplete="off" maxlength="400" />
+<!-- Main Content Area (No page scroll) -->
+<main class="flex-1 flex p-3 gap-3 h-full overflow-hidden">
+  
+  <!-- OSINT View -->
+  <div id="section-osint" class="flex-1 flex flex-col gap-3 min-w-0 h-full">
+    
+    <!-- Top bar: Search + Budget -->
+    <header class="hud p-3 shrink-0 flex flex-col gap-3">
+      <div class="flex gap-3 items-center">
+        <input id="query" placeholder="Введите цель (email, ник, IP, домен...)" class="flex-1 border border-line bg-black/40 px-3 py-2 text-sm outline-none focus:border-cy/60 transition font-mono">
+        <button id="run" class="cut px-6 py-2 bg-cy text-ink font-semibold text-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition">Запуск</button>
       </div>
       
-      <div class="chips" id="chips">
-        <button data-k="username">👤 username</button>
-        <button data-k="email">📧 email</button>
-        <button data-k="domain">🌐 домен</button>
-        <button data-k="ip">🔗 IP</button>
-        <button data-k="phone">📱 телефон</button>
-        <button data-k="text">🔍 текст</button>
-      </div>
-      
-      <div id="extras" class="extras"></div>
-      
-      <div class="row">
-        <button id="addExtra" class="ghost">+ дополнить данными</button>
-        <button id="run" class="primary">🚀 Запустить сбор</button>
-      </div>
-      
-      <p class="hint">💡 Один запуск = до 12 целей × все применимые источники. Используйте чипы для быстрого добавления типов данных.</p>
-    </div>
-
-    <section class="stats" id="stats" hidden>
-      <div class="stat-card">
-        <b id="statFound">0</b>
-        <span>находок</span>
-      </div>
-      <div class="stat-card">
-        <b id="statSources">0</b>
-        <span>источников</span>
-      </div>
-      <div class="stat-card">
-        <b id="statTime">0.0</b>
-        <span>секунд</span>
-      </div>
-    </section>
-
-    <nav class="tabs" id="tabs" hidden>
-      <button data-g="all" class="on">📋 Все</button>
-      <button data-g="search">🔎 Поиск</button>
-      <button data-g="accounts">👥 Аккаунты</button>
-      <button data-g="infra">🏗️ Инфраструктура</button>
-      <button id="export" class="ghost">💾 Экспорт JSON</button>
-    </nav>
-
-    <section id="results"></section>
-  </section>
-
-  <!-- Quota Section -->
-  <section id="section-quota" hidden>
-    <div class="top">
-      <div>
-        <h2>💳 Твой лимит</h2>
-        <div class="subtitle">Информация о доступных запросах и оценочной стоимости</div>
-      </div>
-    </div>
-
-    <div class="quota-info">
-      <div class="quota-header">
-        <h3>Оценочная стоимость запросов</h3>
-        <div class="cost" id="totalCost">$0.000<small>оценка</small></div>
-      </div>
-      
-      <div class="quota-details">
-        <div class="quota-detail">
-          <div class="label">Осталось запросов</div>
-          <div class="value"><span id="quotaRemaining">5</span><small>из 5</small></div>
+      <div class="flex items-center gap-4">
+        <div class="flex-1 flex flex-col gap-1">
+          <div class="flex justify-between text-[10px] text-white/50">
+            <span>Баланс</span>
+            <span id="budgetText" class="text-cy">$1.000 / $1.000</span>
+          </div>
+          <div class="budget-bar w-full"><div id="budgetFill" class="budget-fill w-full"></div></div>
         </div>
-        <div class="quota-detail">
-          <div class="label">Восстановление через</div>
-          <div class="value" id="quotaReset">24 ч</div>
-        </div>
-        <div class="quota-detail">
-          <div class="label">Стоимость за запрос</div>
-          <div class="value">от $0.001</div>
-        </div>
-        <div class="quota-detail">
-          <div class="label">Использовано сегодня</div>
-          <div class="value" id="usedToday">0</div>
+        
+        <div class="flex gap-1.5 flex-wrap max-w-[50%]">
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="username">username</button>
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="email">email</button>
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="domain">домен</button>
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="ip">IP</button>
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="phone">тел</button>
+          <button class="chip border border-line px-2 py-1 text-[10px] text-white/60 hover:text-cy hover:border-cy/50 transition" data-k="text">текст</button>
         </div>
       </div>
       
-      <div class="pips" id="pips"></div>
-    </div>
+      <!-- Extras Row (dynamic) -->
+      <div id="extras" class="flex flex-wrap gap-2"></div>
+    </header>
 
-    <div class="card">
-      <div class="card-title">История расходов</div>
-      <div id="expenseHistory">
-        <p class="empty">Пока нет расходов</p>
+    <!-- Results Area -->
+    <div class="flex-1 hud flex flex-col min-h-0">
+      <div id="tabs" class="flex gap-2 p-2 border-b border-line hidden shrink-0">
+        <button class="tab active px-3 py-1 text-[11px] border border-cy text-cy bg-cy/10 transition" data-g="all">Все</button>
+        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="search">Поиск</button>
+        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="accounts">Аккаунты</button>
+        <button class="tab px-3 py-1 text-[11px] border border-transparent text-white/50 hover:text-white transition" data-g="infra">Инфра</button>
+        <div class="flex-1"></div>
+        <div class="flex gap-3 text-[11px] text-white/50 items-center mr-2">
+          <span>Найдено: <b id="statFound" class="text-cy">0</b></span>
+          <span>Время: <b id="statTime" class="text-cy">0.0s</b></span>
+        </div>
+        <button id="export" class="px-3 py-1 text-[11px] border border-line text-white/60 hover:text-white transition">JSON</button>
+      </div>
+      
+      <div id="results" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
+        <div class="h-full flex flex-col items-center justify-center text-white/30 gap-3">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <p>Введите запрос для начала сканирования</p>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Info Section -->
-  <section id="section-info" hidden>
-    <div class="top">
-      <div>
-        <h2>ℹ️ Информация</h2>
-        <div class="subtitle">О платформе и её возможностях</div>
+  <!-- Quota View -->
+  <div id="section-quota" class="hidden flex-1 flex-col gap-3 h-full overflow-y-auto">
+    <h2 class="text-xl font-semibold text-white px-2">Бюджет и Лимиты</h2>
+    
+    <div class="hud p-5 flex flex-col gap-5">
+      <div class="flex justify-between items-center border-b border-line pb-4">
+        <div>
+          <div class="text-sm text-white/60">Оценочная стоимость запросов</div>
+          <div class="text-3xl font-bold text-cy mt-1" id="totalCost">$0.000</div>
+        </div>
+        <div class="text-right">
+          <div class="text-sm text-white/60">Осталось бюджета</div>
+          <div class="text-3xl font-bold text-white mt-1" id="quotaRemaining">$1.00</div>
+        </div>
       </div>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div class="border border-line bg-black/30 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Восстановление</div>
+          <div class="text-lg text-white" id="quotaReset">В 18:30</div> <!-- ИЗМЕНЕНО -->
+        </div>
+        <div class="border border-line bg-black/30 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Стоимость за запрос</div>
+          <div class="text-lg text-white">от $0.002</div>
+        </div>
+        <div class="border border-line bg-black/30 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Использовано</div>
+          <div class="text-lg text-white" id="usedToday">$0.00</div>
+        </div>
+        <div class="border border-line bg-black/30 p-4">
+          <div class="text-[10px] uppercase tracking-wider text-white/40 mb-1">Тариф</div>
+          <div class="text-lg text-white">$1 / 5 часов</div>
+        </div>
+      </div>
+      
+      <div class="flex gap-1 h-3 mt-2" id="pips"></div>
     </div>
 
-    <div class="info-block">
-      <h3>О платформе</h3>
-      <p>BazaInf — OSINT платформа для сбора информации из открытых источников. Агрегируем данные из множества источников для быстрого и эффективного поиска. Доступ к платформе <span class="highlight">бесплатный</span> — вы получаете 5 запросов каждые 24 часа.</p>
-      <p>Стоимость каждого запроса рассчитывается индивидуально и зависит от его сложности: количества целей, типов данных и задействованных источников. Минимальная оценка — <span class="highlight">от $0.001</span> за простой запрос.</p>
+    <div class="hud p-5 flex-1">
+      <h3 class="text-sm font-semibold text-white mb-4 border-b border-line pb-2">История расходов</h3>
+      <div id="expenseHistory" class="text-white/50 text-sm">Пока нет расходов</div>
+    </div>
+  </div>
+
+  <!-- Info View -->
+  <div id="section-info" class="hidden flex-1 flex-col gap-3 h-full overflow-y-auto">
+    <h2 class="text-xl font-semibold text-white px-2">Информация</h2>
+    
+    <div class="hud p-5 flex flex-col gap-4">
+      <h3 class="text-cy text-lg">О платформе</h3>
+      <p class="text-white/70 leading-relaxed text-sm">
+        BazaInf — OSINT платформа для сбора информации из открытых источников. Агрегируем данные из множества источников для быстрого и эффективного поиска. Доступ к платформе <b>бесплатный</b> — вы получаете бюджет в <b>$1.00</b> каждые 5 часов.
+      </p>
+      <p class="text-white/70 leading-relaxed text-sm">
+        Стоимость каждого запроса рассчитывается индивидуально и зависит от его сложности: количества целей, типов данных и задействованных источников. Минимальная оценка — <b>от $0.002</b> за простой запрос.
+      </p>
     </div>
 
-    <div class="info-block">
-      <h3>Возможности</h3>
-      <ul>
-        <li>Поиск по username, email, домену, IP-адресу</li>
-        <li>Анализ телефонных номеров и определение оператора</li>
-        <li>Поиск по ФИО, никнеймам и компаниям</li>
-        <li>Экспорт результатов в JSON для дальнейшего анализа</li>
-        <li>До 12 целей за один запуск с разными типами данных</li>
-        <li>Потоковая передача результатов в реальном времени</li>
+    <div class="hud p-5 flex flex-col gap-4">
+      <h3 class="text-cy text-lg">Возможности</h3>
+      <ul class="flex flex-col gap-2 text-sm text-white/70">
+        <li class="flex gap-2"><span class="text-cy">→</span> Поиск по username, email, домену, IP-адресу</li>
+        <li class="flex gap-2"><span class="text-cy">→</span> Анализ телефонных номеров и определение оператора</li>
+        <li class="flex gap-2"><span class="text-cy">→</span> Поиск по ФИО, никнеймам и компаниям</li>
+        <li class="flex gap-2"><span class="text-cy">→</span> Экспорт результатов в JSON для дальнейшего анализа</li>
+        <li class="flex gap-2"><span class="text-cy">→</span> До 12 целей за один запуск с разными типами данных</li>
+        <li class="flex gap-2"><span class="text-cy">→</span> Потоковая передача результатов в реальном времени</li>
       </ul>
     </div>
+  </div>
 
-    <div class="info-block">
-      <h3>Как формируется стоимость</h3>
-      <p>Каждый запрос оценивается автоматически по нескольким факторам:</p>
-      <ul>
-        <li>Количество целей в запросе (от 1 до 12)</li>
-        <li>Типы данных (username, email, домен, IP, телефон, текст)</li>
-        <li>Количество задействованных источников</li>
-        <li>Сложность обработки и время выполнения</li>
-      </ul>
-      <p>Это оценочная стоимость для понимания ресурсоёмкости запроса. Сам доступ к платформе бесплатный.</p>
-    </div>
-
-    <div class="info-block">
-      <h3>Источники данных</h3>
-      <ul>
-        <li>Социальные сети и профильные форумы</li>
-        <li>Публичные базы данных и реестры</li>
-        <li>WHOIS, DNS и другие инфраструктурные записи</li>
-        <li>Поисковые системы и веб-архивы</li>
-        <li>Специализированные OSINT базы и агрегаторы</li>
-      </ul>
-    </div>
-  </section>
 </main>
 
 <script>
@@ -811,22 +211,25 @@ const state={
   findings:[],
   running:false,
   filter:"all",
-  currentSection:"osint",
-  totalQueries:0,
-  minCostPerQuery:0.001
+  totalQueries:0
 };
 
 // Navigation
 $$('.nav-item').forEach(item=>{
   item.onclick=()=>{
     const section=item.dataset.section;
-    state.currentSection=section;
     
-    $$('.nav-item').forEach(i=>i.classList.remove('active'));
-    item.classList.add('active');
+    $$('.nav-item').forEach(i=>i.classList.remove('active', 'text-cy', 'text-white'));
+    item.classList.add('active', 'text-cy');
     
-    $$('#section-osint, #section-quota, #section-info').forEach(s=>s.hidden=true);
-    $(`#section-${section}`).hidden=false;
+    $$('#section-osint, #section-quota, #section-info').forEach(s=>{
+      s.classList.add('hidden');
+      s.classList.remove('flex');
+    });
+    
+    const target = $(`#section-${section}`);
+    target.classList.remove('hidden');
+    target.classList.add('flex');
   };
 });
 
@@ -836,40 +239,44 @@ async function loadQuota(){
     const pips=$("#pips");
     pips.innerHTML="";
     
-    for(let i=0;i<q.limit;i++){
-      const p=document.createElement("i");
-      if(i<q.remaining)p.className="on";
+    const totalPips = 20;
+    const activePips = Math.ceil((q.remaining / q.limit) * totalPips);
+    
+    for(let i=0;i<totalPips;i++){
+      const p=document.createElement("div");
+      p.className=`flex-1 h-full ${i<activePips ? 'bg-cy shadow-[0_0_8px_#22f0e6]' : 'bg-white/10'}`;
       pips.append(p);
     }
     
-    $("#quotaRemaining").textContent=q.remaining;
-    $("#quotaBadge").textContent=q.remaining;
+    $("#quotaRemaining").textContent=`$${q.remaining.toFixed(3)}`;
+    $("#budgetText").textContent=`$${q.remaining.toFixed(3)} / $${q.limit.toFixed(3)}`;
     
-    const resetHours=Math.ceil(q.reset_in/3600);
-    $("#quotaReset").textContent=`${resetHours} ч`;
+    // Budget bar
+    const pct = (q.remaining / q.limit) * 100;
+    $("#budgetFill").style.width = pct + "%";
+    $("#budgetFill").classList.toggle("hot", pct < 20);
     
-    // Calculate costs
+    // Время восстановления (форматируем в ЧЧ:ММ)
+    if (q.reset_at) {
+      const resetDate = new Date(q.reset_at * 1000);
+      const timeStr = resetDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      $("#quotaReset").textContent = `В ${timeStr}`;
+    } else {
+      $("#quotaReset").textContent = "Сейчас";
+    }
+    
     state.totalQueries=q.limit-q.remaining;
-    // Оценка: базовая стоимость + надбавка за количество использованных
-    const estimatedCost=state.totalQueries*state.minCostPerQuery*(1+state.totalQueries*0.15);
-    $("#totalCost").innerHTML=`$${estimatedCost.toFixed(3)}<small>оценка</small>`;
-    $("#usedToday").textContent=state.totalQueries;
+    $("#totalCost").textContent=`$${state.totalQueries.toFixed(3)}`;
+    $("#usedToday").textContent=`$${state.totalQueries.toFixed(3)}`;
     
-    // Update expense history
     if(state.totalQueries>0){
       $("#expenseHistory").innerHTML=`
-        <div style="padding:16px;background:var(--bg3);border-radius:10px;border:1px solid var(--line)">
-          <div style="display:flex;justify-content:space-between;margin-bottom:10px">
-            <span style="color:var(--dim);font-size:13px">Сегодня</span>
-            <span style="color:var(--ink);font-weight:600">${state.totalQueries} запросов</span>
+        <div class="flex justify-between items-center p-4 border border-line bg-black/30 rounded">
+          <div>
+            <div class="text-white/50 text-xs mb-1">Текущая сессия</div>
+            <div class="text-white font-medium">${state.totalQueries.toFixed(3)} $</div>
           </div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:10px">
-            <span style="color:var(--dim);font-size:13px">Оценочная стоимость</span>
-            <span style="color:var(--red);font-weight:700">$${estimatedCost.toFixed(3)}</span>
-          </div>
-          <div style="font-size:11px;color:var(--dim);padding-top:10px;border-top:1px solid var(--line)">
-            * Стоимость рассчитана как оценка на основе сложности запросов
-          </div>
+          <div class="text-cy font-bold text-lg">$${state.totalQueries.toFixed(3)}</div>
         </div>
       `;
     }
@@ -879,28 +286,29 @@ async function loadQuota(){
 }
 
 function addExtra(kind="text",value=""){
-  if($("#extras").children.length>=10)return;
+  if($("#extras").children.length>=8)return;
   const row=document.createElement("div");
-  row.className="extra";
+  row.className="flex gap-2 items-center bg-black/30 border border-line p-1 pl-2";
   
   const sel=document.createElement("select");
+  sel.className="bg-transparent text-xs text-cy outline-none";
   for(const k of KINDS){
     const o=document.createElement("option");
     o.value=o.textContent=k;
+    o.className="bg-ink text-white";
     sel.append(o);
   }
   sel.value=kind;
   
   const inp=document.createElement("input");
+  inp.className="bg-transparent text-xs text-white outline-none flex-1 placeholder-white/20";
   inp.placeholder="значение";
   inp.value=value;
   
   const del=document.createElement("button");
+  del.className="text-white/40 hover:text-warn px-2 text-lg leading-none";
   del.textContent="×";
-  del.onclick=()=>{
-    row.style.animation="slideOut .2s ease forwards";
-    setTimeout(()=>row.remove(),200);
-  };
+  del.onclick=()=>row.remove();
   
   row.append(sel,inp,del);
   $("#extras").append(row);
@@ -915,7 +323,7 @@ function render(){
     :state.findings.filter(f=>f.group===state.filter);
   
   if(!list.length){
-    host.innerHTML='<p class="empty">🔍 Пока пусто. Запустите поиск, чтобы увидеть результаты.</p>';
+    host.innerHTML='<div class="h-full flex items-center justify-center text-white/30">Ничего не найдено</div>';
     return;
   }
   
@@ -927,62 +335,23 @@ function render(){
   }
   
   for(const g of by.values()){
-    const box=document.createElement("article");
-    box.className="source";
+    const box=document.createElement("div");
+    box.className="source-card p-3 rounded";
     
-    const head=document.createElement("header");
-    const b=document.createElement("b");
-    b.textContent=g.label;
-    head.append(b,document.createTextNode(`· ${g.target}`));
+    let html = `<div class="flex justify-between items-center mb-2 pb-2 border-b border-line/50">
+      <span class="text-cy font-medium text-sm">${g.label} <span class="text-white/40 ml-2 font-mono text-xs">${g.target}</span></span>
+      ${g.error ? `<span class="text-warn text-[10px]">${g.error}</span>` : `<span class="text-white/30 text-[10px]">${g.findings.length} рез.</span>`}
+    </div>`;
     
-    if(g.error){
-      const e=document.createElement("span");
-      e.className="err";
-      e.textContent=g.error;
-      head.append(e);
+    for(const it of g.findings){
+      html += `<div class="mb-2 last:mb-0">
+        <a href="${it.url}" target="_blank" class="item-link text-[13px] block truncate">${it.title || it.url}</a>
+        ${it.snippet ? `<p class="text-[11px] text-white/50 mt-0.5 line-clamp-1">${it.snippet}</p>` : ''}
+      </div>`;
     }
     
-    box.append(head);
-    
-    const body=document.createElement("div");
-    body.className="body";
-    
-    for(const it of g.items){
-      const r=document.createElement("div");
-      r.className="item";
-      
-      const a=document.createElement("a");
-      a.href=it.url||"#";
-      a.target="_blank";
-      a.rel="noopener noreferrer";
-      a.textContent=it.title||it.url;
-      r.append(a);
-      
-      if(it.snippet){
-        const p=document.createElement("p");
-        p.textContent=it.snippet;
-        r.append(p);
-      }
-      
-      const meta=Object.entries(it.meta||{})
-        .filter(([,v])=>v!==null&&v!==undefined&&v!=="");
-      
-      if(meta.length){
-        const w=document.createElement("div");
-        w.className="meta";
-        for(const [k,v] of meta){
-          const c=document.createElement("code");
-          c.textContent=`${k}: ${Array.isArray(v)?v.join(", "):v}`;
-          w.append(c);
-        }
-        r.append(w);
-      }
-      
-      body.append(r);
-    }
-    
-    box.append(body);
-    host.append(box);
+    box.innerHTML = html;
+    host.appendChild(box);
   }
 }
 
@@ -1000,20 +369,18 @@ async function run(){
   state.filter="all";
   
   $$("#tabs button[data-g]").forEach(b=>
-    b.classList.toggle("on",b.dataset.g==="all")
+    b.classList.toggle("active",b.dataset.g==="all")
   );
   
   const btn=$("#run");
   btn.disabled=true;
-  btn.innerHTML='<span class="loading"></span>Собираю данные…';
+  btn.textContent="...";
   
-  $("#results").innerHTML="";
-  $("#stats").hidden=true;
-  $("#tabs").hidden=true;
+  $("#results").innerHTML='<div class="flex items-center justify-center h-full text-cy gap-3"><span class="animate-pulse">Инициализация поиска...</span></div>';
+  $("#tabs").classList.remove("hidden");
 
   const started=performance.now();
   let found=0;
-  let sources=0;
 
   try{
     const resp=await fetch("/api/search",{
@@ -1024,7 +391,7 @@ async function run(){
     
     if(resp.status===429){
       const d=await resp.json();
-      $("#results").innerHTML=`<p class="empty">⏱️ Лимит исчерпан. Сброс через ${Math.ceil(d.reset_in/3600)} ч.</p>`;
+      $("#results").innerHTML=`<div class="flex items-center justify-center h-full text-warn">Лимит бюджета исчерпан. Сброс через ${Math.ceil(d.reset_in/3600)} ч.</div>`;
       return;
     }
     
@@ -1042,60 +409,44 @@ async function run(){
       while((i=buf.indexOf("\n"))>=0){
         const line=buf.slice(0,i).trim();
         buf=buf.slice(i+1);
-        
         if(!line)continue;
         
         const evt=JSON.parse(line);
         
-        if(evt.type==="source"){
-          sources++;
+        if(evt.type==="source" && evt.findings.length){
+          state.findings.push(evt);
           found+=evt.findings.length;
-          
-          if(evt.findings.length){
-            state.findings.push(evt);
-            $("#stats").hidden=false;
-            $("#tabs").hidden=false;
-            $("#statFound").textContent=found;
-            $("#statSources").textContent=sources;
-            $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
-            render();
-          }
-        }
-        
-        if(evt.type==="done"){
+          $("#statFound").textContent=found;
           $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
+          render();
         }
       }
     }
   }catch(e){
-    $("#results").insertAdjacentHTML("afterbegin",'<p class="empty">❌ Сбой соединения. Проверьте интернет и попробуйте снова.</p>');
+    $("#results").innerHTML='<div class="flex items-center justify-center h-full text-warn">Ошибка соединения</div>';
   }finally{
     state.running=false;
     btn.disabled=false;
-    btn.innerHTML='🚀 Запустить сбор';
+    btn.textContent="Запуск";
+    $("#statTime").textContent=((performance.now()-started)/1000).toFixed(1);
     await loadQuota();
     
     if(!state.findings.length){
-      $("#results").innerHTML='<p class="empty">😔 Ничего не найдено. Попробуйте другой запрос.</p>';
+      $("#results").innerHTML='<div class="flex items-center justify-center h-full text-white/30">Ничего не найдено</div>';
     }
   }
 }
 
-$$("#chips button").forEach(b=>
-  b.onclick=()=>addExtra(b.dataset.k)
-);
+$$(".chip").forEach(b=> b.onclick=()=>addExtra(b.dataset.k));
 
 $$("#tabs button[data-g]").forEach(b=>
   b.onclick=()=>{
     state.filter=b.dataset.g;
-    $$("#tabs button[data-g]").forEach(x=>
-      x.classList.toggle("on",x===b)
-    );
+    $$("#tabs button[data-g]").forEach(x=> x.classList.toggle("active",x===b));
     render();
   }
 );
 
-$("#addExtra").onclick=()=>addExtra();
 $("#run").onclick=run;
 $("#query").addEventListener("keydown",e=>e.key==="Enter"&&run());
 
@@ -1108,7 +459,8 @@ $("#export").onclick=()=>{
   URL.revokeObjectURL(a.href);
 };
 
+// Init
 loadQuota();
 </script>
 </body>
-                                                                                     </html>
+  </html>
