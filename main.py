@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import asyncio
@@ -29,7 +28,7 @@ LIMIT_BUDGET = 1.00  # 1 доллар
 MAX_QUERY = 400
 MAX_EXTRAS = 10
 CONCURRENCY = 15
-TIMEOUT = 16.0
+TIMEOUT = 8.0  # СНИЖЕНО для стабильности Render
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -415,11 +414,12 @@ async def search(payload: SearchRequest, request: Request):
 
     async def run_one(src: dict, target: Target):
         async with sem:
-            error = None  # <--- ФИКС: инициализация переменной
+            error = None
             try:
                 findings = await asyncio.wait_for(src["fn"](client, target), TIMEOUT)
             except Exception as exc:
                 findings, error = [], type(exc).__name__
+            await asyncio.sleep(0)
             return src, target, findings, error
 
     async def stream():
