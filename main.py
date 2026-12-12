@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import asyncio
@@ -414,6 +415,7 @@ async def search(payload: SearchRequest, request: Request):
 
     async def run_one(src: dict, target: Target):
         async with sem:
+            error = None  # <--- ФИКС: инициализация переменной
             try:
                 findings = await asyncio.wait_for(src["fn"](client, target), TIMEOUT)
             except Exception as exc:
