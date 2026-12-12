@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bazainf
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/bazainf.db
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
