@@ -16,7 +16,7 @@ from urllib.parse import quote, quote_plus, unquote
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 ROOT = Path(__file__).parent
 COOKIE = "bazainf_id"
@@ -54,13 +54,12 @@ def quota_snapshot(identity: str) -> dict:
             "SELECT window_start, spent FROM quota WHERE identity = ?", (identity,)
         ).fetchone()
     if row is None or now - row[0] >= WINDOW:
-        # Если время вышло или записи нет - таймер не тикает (0), бюджет полный
         return {"remaining": LIMIT_BUDGET, "limit": LIMIT_BUDGET, "reset_in": 0, "reset_at": 0}
     return {
         "remaining": round(max(0.0, LIMIT_BUDGET - row[1]), 4),
         "limit": LIMIT_BUDGET,
         "reset_in": int(WINDOW - (now - row[0])),
-        "reset_at": int(row[0] + WINDOW),  # <--- АБСОЛЮТНОЕ ВРЕМЯ СБРОСА
+        "reset_at": int(row[0] + WINDOW),
     }
 
 def quota_consume(identity: str, cost: float) -> dict:
@@ -361,8 +360,14 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="BazaInf", version="2.0.0", lifespan=lifespan)
 
 class SearchRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=MAX_QUERY)
+    query: str = Field(default="", max_length=MAX_QUERY)
     extras: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_not_empty(self):
+        if not self.query.strip() and not self.extras:
+            raise ValueError("Нужен либо query, либо extras")
+        return self
 
 def identity_of(request: Request) -> str:
     cookie = request.cookies.get(COOKIE)
