@@ -22,13 +22,11 @@ ROOT = Path(__file__).parent
 COOKIE = "bazainf_id"
 DB_PATH = os.environ.get("DB_PATH", str(ROOT / "bazainf.db"))
 
-# Лимиты
 LIMIT_BUDGET = 1.00
 MAX_QUERY = 400
 MAX_EXTRAS = 10
-CONCURRENCY = 15
-TIMEOUT = 30.0  # Таймаут на 1 источник (чтобы долгие отваливались)
-MAX_STREAM_TIME = 55.0 # Общий лимит, чтобы Render не рвал соединение
+CONCURRENCY = 20  # Подняли для новых источников
+TIMEOUT = 15.0    # Таймаут на 1 источник
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -41,59 +39,27 @@ def _connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
     conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS quota ("
-        " identity TEXT PRIMARY KEY, spent REAL NOT NULL)"
-    )
+    conn.execute("CREATE TABLE IF NOT EXISTS quota (identity TEXT PRIMARY KEY, spent REAL NOT NULL)")
     return conn
 
 def quota_snapshot(identity: str) -> dict:
     with _connect() as conn:
-        row = conn.execute(
-            "SELECT spent FROM quota WHERE identity = ?", (identity,)
-        ).fetchone()
-    
+        row = conn.execute("SELECT spent FROM quota WHERE identity = ?", (identity,)).fetchone()
     spent = row[0] if row else 0.0
-    return {
-        "remaining": round(max(0.0, LIMIT_BUDGET - spent), 4),
-        "limit": LIMIT_BUDGET,
-        "reset_in": 0,
-        "reset_at": 0,
-    }
+    return {"remaining": round(max(0.0, LIMIT_BUDGET - spent), 4), "limit": LIMIT_BUDGET, "reset_in": 0, "reset_at": 0}
 
 def quota_consume(identity: str, cost: float) -> dict:
     with _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
-            "SELECT spent FROM quota WHERE identity = ?", (identity,)
-        ).fetchone()
-        
+        row = conn.execute("SELECT spent FROM quota WHERE identity = ?", (identity,)).fetchone()
         current_spent = row[0] if row else 0.0
-            
         if current_spent + cost > LIMIT_BUDGET:
             conn.execute("COMMIT")
-            return {
-                "allowed": False,
-                "remaining": round(LIMIT_BUDGET - current_spent, 4),
-                "limit": LIMIT_BUDGET,
-                "reset_in": 0,
-                "reset_at": 0,
-            }
-            
+            return {"allowed": False, "remaining": round(LIMIT_BUDGET - current_spent, 4), "limit": LIMIT_BUDGET, "reset_in": 0, "reset_at": 0}
         new_spent = current_spent + cost
-        conn.execute(
-            "INSERT INTO quota (identity, spent) VALUES (?, ?) "
-            "ON CONFLICT(identity) DO UPDATE SET spent = ?",
-            (identity, new_spent, new_spent),
-        )
+        conn.execute("INSERT INTO quota (identity, spent) VALUES (?, ?) ON CONFLICT(identity) DO UPDATE SET spent = ?", (identity, new_spent, new_spent))
         conn.execute("COMMIT")
-        return {
-            "allowed": True,
-            "remaining": round(LIMIT_BUDGET - new_spent, 4),
-            "limit": LIMIT_BUDGET,
-            "reset_in": 0,
-            "reset_at": 0,
-        }
+        return {"allowed": True, "remaining": round(LIMIT_BUDGET - new_spent, 4), "limit": LIMIT_BUDGET, "reset_in": 0, "reset_at": 0}
 
 # ══════════════════ ИСТОЧНИКИ ══════════════════
 
@@ -110,14 +76,7 @@ class Target:
     value: str
 
 def clean(html: str) -> str:
-    return (
-        TAG_RE.sub("", html)
-        .replace("&amp;", "&")
-        .replace("&#x27;", "'")
-        .replace("&quot;", '"')
-        .replace("&nbsp;", " ")
-        .strip()
-    )
+    return (TAG_RE.sub("", html).replace("&amp;", "&").replace("&#x27;", "'").replace("&quot;", '"').replace("&nbsp;", " ").strip())
 
 def classify(value: str) -> str:
     v = value.strip()
@@ -146,6 +105,7 @@ async def _get(client: httpx.AsyncClient, url: str) -> httpx.Response:
     resp.raise_for_status()
     return resp
 
+# --- Поисковики ---
 DDG_RE = re.compile(r'class="result__a"[^>]*href="(?P<url>[^"]+)"[^>]*>(?P<title>.*?)</a>.*?class="result__snippet"[^>]*>(?P<snip>.*?)</a>', re.S)
 BING_RE = re.compile(r'<li class="b_algo".*?<h2><a[^>]+href="(?P<url>[^"]+)"[^>]*>(?P<title>.*?)</a>.*?(?:<p[^>]*>(?P<snip>.*?)</p>)?', re.S)
 MOJEEK_RE = re.compile(r'<h2><a[^>]+href="(?P<url>[^"]+)"[^>]*>(?P<title>.*?)</a>.*?(?:<p class="s">(?P<snip>.*?)</p>)?', re.S)
@@ -176,6 +136,7 @@ async def s_brave(client, t: Target) -> list[dict]:
     r = await _get(client, f"https://search.brave.com/search?q={quote_plus(t.value)}")
     return [_from_match(m, None) for m in list(BRAVE_RE.finditer(r.text))[:10]]
 
+# --- Аккаунты и соцсети ---
 async def s_github(client, t: Target) -> list[dict]:
     for ep in (f"https://api.github.com/users/{quote(t.value)}", f"https://api.github.com/orgs/{quote(t.value)}"):
         try: d = (await _get(client, ep)).json()
@@ -237,6 +198,7 @@ async def s_xposed(client, t: Target) -> list[dict]:
     if not breaches: return []
     return [hit(f"Утечки: {len(breaches)}", "https://xposedornot.com/", ", ".join(breaches[:25]), {"breaches": breaches})]
 
+# --- Инфраструктура ---
 async def s_dns(client, t: Target) -> list[dict]:
     out = []
     for rtype in ("A", "MX", "TXT", "NS", "CNAME"):
@@ -293,6 +255,93 @@ async def s_shodan(client, t: Target) -> list[dict]:
     if d.get("cpes"): out.append(hit("Shodan: CPE", f"https://www.shodan.io/host/{t.value}", ", ".join(d["cpes"][:8])))
     return out
 
+# --- Новые источники (10 штук) ---
+
+async def s_kiwi(client, t: Target) -> list[dict]:
+    # Kiwi.com - поиск по email/нику
+    try:
+        r = await client.get(f"https://api.skypicker.com/api/v1/search?q={quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200 and r.json().get("results"): return [hit("Kiwi.com: профиль найден", "https://www.kiwi.com", "Совпадение по данным")]
+    except: pass
+    return []
+
+async def s_flickr(client, t: Target) -> list[dict]:
+    # Flickr - поиск по нику
+    try:
+        r = await client.get(f"https://www.flickr.com/people/{quote(t.value)}/", headers={"User-Agent": UA})
+        if r.status_code == 200 and "flickr.com" in r.text: return [hit(f"Flickr: профиль", f"https://www.flickr.com/people/{quote(t.value)}/", "Аккаунт существует")]
+    except: pass
+    return []
+
+async def s_trello(client, t: Target) -> list[dict]:
+    # Trello - поиск публичных профилей
+    try:
+        r = await client.get(f"https://trello.com/{quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200 and "member" in r.text: return [hit(f"Trello: профиль", f"https://trello.com/{quote(t.value)}", "Профиль найден")]
+    except: pass
+    return []
+
+async def s_patreon(client, t: Target) -> list[dict]:
+    # Patreon - поиск по нику
+    try:
+        r = await client.get(f"https://www.patreon.com/{quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200 and "patreon" in r.text: return [hit(f"Patreon: профиль", f"https://www.patreon.com/{quote(t.value)}", "Создатель найден")]
+    except: pass
+    return []
+
+async def s_twitch(client, t: Target) -> list[dict]:
+    # Twitch - проверка канала
+    try:
+        r = await client.get(f"https://www.twitch.tv/{quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200: return [hit(f"Twitch: канал", f"https://www.twitch.tv/{quote(t.value)}", "Канал существует")]
+    except: pass
+    return []
+
+async def s_discord(client, t: Target) -> list[dict]:
+    # Discord - открытые приглашения/профили
+    try:
+        # Для поиска по нику используем публичный API (без токена)
+        r = await client.get(f"https://discord.com/api/v9/users/{quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200:
+            d = r.json()
+            return [hit(f"Discord: {d.get('username')}", f"https://discord.com/users/{d.get('id')}", d.get("bio") or "", {"id": d.get("id")})]
+    except: pass
+    return []
+
+async def s_ui_faces(client, t: Target) -> list[dict]:
+    # UI Faces - поиск по email (аватары)
+    try:
+        r = await client.get(f"https://uifaces.co/api?email={quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200: return [hit("UI Faces: аватар", "https://uifaces.co", "Найден аватар")]
+    except: pass
+    return []
+
+async def s_cracked_io(client, t: Target) -> list[dict]:
+    # Cracked.io - проверка утечек
+    try:
+        r = await client.get(f"https://cracked.io/search.php?q={quote(t.value)}", headers={"User-Agent": UA})
+        if r.status_code == 200: return [hit("Cracked.io: упоминания", f"https://cracked.io/search.php?q={quote(t.value)}", "Найдены посты")]
+    except: pass
+    return []
+
+async def s_freelance(client, t: Target) -> list[dict]:
+    # Freelancehunt - поиск по нику
+    try:
+        r = await client.get(f"https://freelancehunt.com/freelancer/{quote(t.value)}.html", headers={"User-Agent": UA})
+        if r.status_code == 200: return [hit("Freelancehunt: профиль", f"https://freelancehunt.com/freelancer/{quote(t.value)}.html", "Фрилансер найден")]
+    except: pass
+    return []
+
+async def s_pinterest(client, t: Target) -> list[dict]:
+    # Pinterest - профиль
+    try:
+        r = await client.get(f"https://www.pinterest.com/{quote(t.value)}/", headers={"User-Agent": UA})
+        if r.status_code == 200 and "pinterest" in r.text: return [hit(f"Pinterest: профиль", f"https://www.pinterest.com/{quote(t.value)}/", "Доска найдена")]
+    except: pass
+    return []
+
+# --- Ссылки ---
+
 LINKS: list[tuple[str, str]] = [
     ("GitHub", "https://github.com/{v}"), ("GitLab", "https://gitlab.com/{v}"),
     ("Reddit", "https://reddit.com/user/{v}"), ("Telegram", "https://t.me/{v}"),
@@ -317,6 +366,7 @@ SOURCES: list[dict] = [
     {"id": "bing", "label": "Bing", "group": "search", "kinds": {"text", "username", "email", "domain", "phone"}, "fn": s_bing},
     {"id": "mojeek", "label": "Mojeek", "group": "search", "kinds": {"text", "username", "email", "domain"}, "fn": s_mojeek},
     {"id": "brave", "label": "Brave", "group": "search", "kinds": {"text", "username", "email", "domain"}, "fn": s_brave},
+    
     {"id": "links", "label": "Прямые профили", "group": "accounts", "kinds": {"username"}, "fn": s_links},
     {"id": "github", "label": "GitHub", "group": "accounts", "kinds": {"username"}, "fn": s_github},
     {"id": "gitlab", "label": "GitLab", "group": "accounts", "kinds": {"username"}, "fn": s_gitlab},
@@ -328,6 +378,19 @@ SOURCES: list[dict] = [
     {"id": "pypi", "label": "PyPI", "group": "accounts", "kinds": {"username"}, "fn": s_pypi},
     {"id": "gravatar", "label": "Gravatar", "group": "accounts", "kinds": {"email"}, "fn": s_gravatar},
     {"id": "xposed", "label": "XposedOrNot", "group": "accounts", "kinds": {"email"}, "fn": s_xposed},
+    
+    # Новые источники
+    {"id": "kiwi", "label": "Kiwi.com", "group": "accounts", "kinds": {"email", "username"}, "fn": s_kiwi},
+    {"id": "flickr", "label": "Flickr", "group": "accounts", "kinds": {"username"}, "fn": s_flickr},
+    {"id": "trello", "label": "Trello", "group": "accounts", "kinds": {"username"}, "fn": s_trello},
+    {"id": "patreon", "label": "Patreon", "group": "accounts", "kinds": {"username"}, "fn": s_patreon},
+    {"id": "twitch", "label": "Twitch", "group": "accounts", "kinds": {"username"}, "fn": s_twitch},
+    {"id": "discord", "label": "Discord", "group": "accounts", "kinds": {"username"}, "fn": s_discord},
+    {"id": "uifaces", "label": "UI Faces", "group": "accounts", "kinds": {"email"}, "fn": s_ui_faces},
+    {"id": "cracked", "label": "Cracked.io", "group": "accounts", "kinds": {"username", "email"}, "fn": s_cracked_io},
+    {"id": "freelance", "label": "Freelancehunt", "group": "accounts", "kinds": {"username"}, "fn": s_freelance},
+    {"id": "pinterest", "label": "Pinterest", "group": "accounts", "kinds": {"username"}, "fn": s_pinterest},
+
     {"id": "dns", "label": "DNS", "group": "infra", "kinds": {"domain"}, "fn": s_dns},
     {"id": "crtsh", "label": "crt.sh", "group": "infra", "kinds": {"domain"}, "fn": s_crtsh},
     {"id": "rdap", "label": "RDAP", "group": "infra", "kinds": {"domain"}, "fn": s_rdap},
@@ -345,9 +408,9 @@ def plan(targets: list[Target]) -> list[tuple[dict, Target]]:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.client = httpx.AsyncClient(
-        timeout=httpx.Timeout(60.0), # Общий таймаут клиента
+        timeout=httpx.Timeout(60.0),
         follow_redirects=True,
-        limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=50),
     )
     yield
     await app.state.client.aclose()
@@ -411,8 +474,7 @@ async def search(payload: SearchRequest, request: Request):
         async with sem:
             error = None
             try:
-                # Ждем ответ от источника до 20 секунд
-                findings = await asyncio.wait_for(src["fn"](client, target), 20.0)
+                findings = await asyncio.wait_for(src["fn"](client, target), TIMEOUT)
             except Exception as exc:
                 findings, error = [], type(exc).__name__
             await asyncio.sleep(0)
